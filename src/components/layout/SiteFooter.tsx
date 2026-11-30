@@ -12,6 +12,7 @@ import { siteLocations } from '@/lib/locations'
 import { getWhatsAppConfig, whatsappUrl } from '@/lib/whatsapp'
 
 import { MobileTabBar } from './MobileTabBar'
+import { SectionSwitch } from './SectionSwitch'
 
 /** Franja final terracota ("¿Tenés una obra o una reforma?"). Se oculta con [data-hide-footer-cta]. */
 async function FooterCta() {
@@ -165,8 +166,11 @@ export async function SiteFooter() {
         </div>
       </footer>
 
-      {/* Celular: barra inferior de la tienda */}
-      <MobileTabBar whatsappHref={wa} />
+      {/* Celular: barra de la tienda, o WhatsApp + Presupuesto en el resto del sitio */}
+      <SectionSwitch
+        store={<MobileTabBar whatsappHref={wa} />}
+        site={<MobileCtaBar whatsappHref={wa} show={settings.whatsapp?.showMobileBar !== false} />}
+      />
       {/* Botón flotante desktop (en mobile está la barra fija) */}
       {wa && settings.whatsapp?.showFloating !== false && (
         <TrackedAnchor
@@ -183,5 +187,42 @@ export async function SiteFooter() {
         </TrackedAnchor>
       )}
     </>
+  )
+}
+
+function MobileCtaBar({ whatsappHref, show }: { whatsappHref: string | null; show: boolean }) {
+  if (!show) return null
+  return (
+    <div
+      data-mobile-cta-bar
+      className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-2 border-t border-white/12 bg-ink pb-[env(safe-area-inset-bottom)] md:hidden"
+    >
+      {whatsappHref ? (
+        <TrackedAnchor
+          href={whatsappHref}
+          target="_blank"
+          rel="noopener noreferrer"
+          event="whatsapp_click"
+          params={{ location: 'mobile_bar' }}
+          className="flex h-[62px] items-center justify-center gap-2.5 text-eyebrow tracking-[0.18em] text-white uppercase"
+        >
+          <WhatsAppIcon className="size-5 text-whatsapp" />
+          WhatsApp
+        </TrackedAnchor>
+      ) : (
+        <Link
+          href="/contacto"
+          className="flex h-[62px] items-center justify-center text-eyebrow tracking-[0.18em] text-white uppercase"
+        >
+          Contacto
+        </Link>
+      )}
+      <Link
+        href="/cotizador"
+        className="flex h-[62px] items-center justify-center bg-brand text-eyebrow tracking-[0.18em] text-white uppercase"
+      >
+        Presupuesto
+      </Link>
+    </div>
   )
 }

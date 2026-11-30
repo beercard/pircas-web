@@ -36,8 +36,6 @@ const nextConfig: NextConfig = {
       { source: '/presupuesto', destination: '/mi-carrito', permanent: false },
       { source: '/pedido/:number', destination: '/compra/:number', permanent: false },
       { source: '/seguimiento', destination: '/mi-pedido', permanent: false },
-      // Los pedidos de medida especial van por WhatsApp desde cada producto.
-      { source: '/cotizador', destination: '/tienda', permanent: false },
     ]
   },
   async headers() {

@@ -25,6 +25,19 @@ export const ROUTES = {
   oldQuote: '/presupuesto',
 } as const
 
+/** Secciones con diseño de tienda; el resto del sitio es institucional. */
+const STORE_SECTIONS = [
+  ROUTES.shop,
+  ROUTES.products,
+  ROUTES.cart,
+  ROUTES.checkout,
+  ROUTES.order,
+  ROUTES.tracking,
+]
+
+export const isStorePath = (pathname: string): boolean =>
+  STORE_SECTIONS.some((s) => pathname === s || pathname.startsWith(`${s}/`))
+
 export type RoutableCollection =
   'pages' | 'products' | 'product-lines' | 'product-categories' | 'projects' | 'project-categories'
 

@@ -1,4 +1,4 @@
-import { pathFor, ROUTES, type RoutableCollection } from './routes'
+import { pathFor, type RoutableCollection } from './routes'
 import { whatsappUrl, type WhatsAppConfig } from './whatsapp'
 
 /** Forma del grupo `link` generado por `fields/link.ts`. */
@@ -24,25 +24,6 @@ export type ResolvedLink = {
   appearance: NonNullable<CmsLink['appearance']>
 }
 
-/**
- * El cotizador y el listado de productos pasaron a ser la tienda: los botones del CMS que
- * todavía apuntan ahí llevan a comprar, con un texto acorde.
- */
-function toStore(href: string, label: string): { href: string; label: string } {
-  const [path, query = ''] = href.split('?')
-  if (path === ROUTES.quote)
-    return {
-      href: ROUTES.shop,
-      label: /presupuest|cotiz/i.test(label) ? 'Comprar online' : label,
-    }
-  if (path === ROUTES.products) {
-    const category = new URLSearchParams(query).get('categoria')
-    if (category === 'lineas') return { href: ROUTES.lines, label }
-    return { href: query ? `${ROUTES.shop}?${query}` : ROUTES.shop, label }
-  }
-  return { href, label }
-}
-
 /** Convierte un enlace del CMS en un href utilizable. Devuelve null si está incompleto. */
 export function resolveLink(
   link: CmsLink | null | undefined,
@@ -62,8 +43,10 @@ export function resolveLink(
     const value = link.reference?.value
     const slug = value && typeof value === 'object' ? value.slug : null
     if (!slug || !link.reference) return null
+    const href = pathFor(link.reference.relationTo as RoutableCollection, slug)
     return {
-      ...toStore(pathFor(link.reference.relationTo as RoutableCollection, slug), label),
+      href,
+      label,
       external: false,
       newTab: Boolean(link.newTab),
       kind: 'internal',
@@ -75,7 +58,8 @@ export function resolveLink(
   if (!url) return null
   const external = /^(https?:)?\/\//i.test(url) || /^(mailto|tel):/i.test(url)
   return {
-    ...(external ? { href: url, label } : toStore(url, label)),
+    href: url,
+    label,
     external,
     newTab: Boolean(link.newTab),
     kind: external ? 'external' : 'internal',

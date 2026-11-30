@@ -76,7 +76,7 @@
   --spacing-gutter: clamp(1.25rem, 5vw, 4.5rem); /* 20 → 72 */
   --spacing-section: clamp(4rem, 8vw, 8.125rem); /* 64 → 130 */
   --spacing-section-sm: clamp(3.5rem, 7vw, 7.5rem); /* 56 → 120 */
-  --spacing-header: 6.5rem; /* celular: logo + buscador (desktop: ver abajo) */
+  --spacing-header: 5.25rem; /* 84 */
 
   --ease-soft: cubic-bezier(0.22, 1, 0.36, 1);
 }
@@ -246,7 +246,8 @@
   --brand-tagline: #221f1f;
 }
 .on-dark .brand-logo,
-.brand-logo[data-tone='light'] {
+.brand-logo[data-tone='light'],
+body:has([data-over-hero]) .site-header[data-scrolled='false'][data-mega='false'] .brand-logo {
   --brand-body: #fff;
   --brand-body-opacity: 0.62;
   --brand-leaf: #fff;
@@ -254,9 +255,24 @@
   --brand-tagline: #fff;
 }
 
-/* Desktop: fila del logo y buscador + fila de categorías. */
+/*
+ * Header transparente sobre heros oscuros: se activa cuando la página tiene un
+ * elemento [data-over-hero] y el usuario no hizo scroll ni abrió el mega menú.
+ * Con CSS (no JS) para que no haya parpadeo en la primera carga.
+ */
+body:has([data-over-hero]) .site-header[data-scrolled='false'][data-mega='false'] {
+  background-color: transparent;
+  color: #fff;
+  box-shadow: none;
+  backdrop-filter: none;
+}
+
+/* Tienda: celular = logo + buscador; desktop = logo y buscador + fila de categorías. */
+:root:has([data-store-header]) {
+  --spacing-header: 6.5rem;
+}
 @media (width >= 64rem) {
-  :root {
+  :root:has([data-store-header]) {
     --spacing-header: 7.8125rem;
   }
 }
@@ -270,7 +286,7 @@ body:has([data-hide-footer-cta]) .floating-wa {
 /* Deja lugar a la barra fija mobile para que no tape el final del footer. */
 @media (width < 48rem) {
   body:has([data-mobile-cta-bar]) {
-    padding-bottom: calc(60px + env(safe-area-inset-bottom));
+    padding-bottom: calc(62px + env(safe-area-inset-bottom));
   }
 
   /* La ficha muestra su barra de compra; carrito y checkout no llevan barra. */

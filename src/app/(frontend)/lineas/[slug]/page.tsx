@@ -51,7 +51,7 @@ export default async function ProductLinePage({ params }: Props) {
     getShopConfig(),
     getProducts({ lineId: line.id, limit: 300 }),
   ])
-  // Productos de la línea que se pueden comprar en la tienda.
+  // Productos de la línea que se pueden presupuestar en la tienda.
   const inShop = shop.enabled ? lineProducts.filter((p) => toShopProduct(p, shop)).length : 0
   const shopHref = `${ROUTES.shop}?linea=${encodeURIComponent(line.slug ?? '')}`
   const others = allLines.filter((l) => l.id !== line.id)
@@ -64,18 +64,19 @@ export default async function ProductLinePage({ params }: Props) {
       <TrackView event="product_view" params={{ line: line.name, content_type: 'product_line' }} />
 
       {/* Hero */}
-      <section className="on-dark relative flex min-h-[min(60svh,38rem)] overflow-hidden bg-ink text-white">
+      <section className="on-dark relative -mt-header flex min-h-[min(78svh,45rem)] overflow-hidden bg-ink text-white">
+        <span data-over-hero hidden />
         <CmsImage media={line.heroImage} fill priority sizes="100vw" />
         <div
           aria-hidden="true"
           className="absolute inset-0 bg-[linear-gradient(90deg,rgb(24_25_28/0.85)_0%,rgb(24_25_28/0.45)_60%,rgb(24_25_28/0.1)_100%)]"
         />
         <DoorShape className="-top-[14%] -right-[4%] w-[clamp(180px,26vw,400px)] text-brand/75" />
-        <div className="relative mx-auto flex w-full max-w-site flex-col justify-end gap-[26px] px-gutter pt-20 pb-12">
+        <div className="relative mx-auto flex w-full max-w-site flex-col justify-end gap-[26px] px-gutter pt-40 pb-16">
           <Breadcrumbs
             dark
             items={[
-              { name: 'Tienda', path: ROUTES.shop },
+              { name: 'Productos', path: ROUTES.products },
               { name: line.name, path },
             ]}
           />
@@ -92,8 +93,11 @@ export default async function ProductLinePage({ params }: Props) {
                 Ver productos de esta línea <span aria-hidden="true">→</span>
               </Link>
             ) : (
-              <Link href={ROUTES.shop} className={buttonVariants({ variant: 'primary-on-dark' })}>
-                Ver la tienda <span aria-hidden="true">→</span>
+              <Link
+                href={`${ROUTES.quote}?linea=${encodeURIComponent(line.slug)}`}
+                className={buttonVariants({ variant: 'primary-on-dark' })}
+              >
+                Solicitar presupuesto <span aria-hidden="true">→</span>
               </Link>
             )}
             {wa && (

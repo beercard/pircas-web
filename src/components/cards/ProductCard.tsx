@@ -4,7 +4,7 @@ import { ShopLabel } from '@/components/shop/ShopLabels'
 import { CmsImage } from '@/components/ui/CmsImage'
 import type { Product } from '@/payload-types'
 import { isPopulated } from '@/lib/data/populated'
-import { pathFor } from '@/lib/routes'
+import { pathFor, ROUTES } from '@/lib/routes'
 
 /** Tarjeta de producto del catálogo (fondo blanco, borde fino). */
 export function ProductCard({
@@ -41,7 +41,7 @@ export function ProductCard({
           </span>
         )}
         <span className="mt-auto flex items-center justify-between pt-[18px] text-[0.72rem] tracking-[0.18em] uppercase">
-          {product.shop?.enabled ? <ShopLabel name="card" /> : 'Ver detalle'}{' '}
+          {product.shop?.enabled && product.shop.price ? <ShopLabel name="card" /> : 'Ver detalle'}{' '}
           <span aria-hidden="true" className="text-base text-brand">
             →
           </span>
@@ -88,10 +88,11 @@ export function ProductFeatureCard({ product, index }: { product: Product; index
           </ul>
         )}
         <Link
-          href={pathFor('products', product.slug)}
+          href={`${ROUTES.quote}?producto=${encodeURIComponent(product.slug)}`}
           className="mt-auto self-start pt-[22px] text-label tracking-[0.18em] uppercase hover:text-brand"
         >
-          Ver producto <span aria-hidden="true">→</span>
+          Cotizar {product.name.toLowerCase().replace(/^mampara\s+/, '')}{' '}
+          <span aria-hidden="true">→</span>
         </Link>
       </div>
     </article>

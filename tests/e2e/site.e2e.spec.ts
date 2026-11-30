@@ -12,6 +12,7 @@ const PAGES = [
   { path: '/proyectos/casa-cr-ventanal-dvh', h1: /Casa CR/ },
   { path: '/nosotros', h1: /Hacemos aberturas/ },
   { path: '/contacto', h1: /Escribinos/ },
+  { path: '/cotizador', h1: /Cotizá tu proyecto/ },
   { path: '/para-tu-casa', h1: /Aberturas para tu casa/ },
   { path: '/obras-y-profesionales', h1: /Aberturas para obras/ },
 ]
