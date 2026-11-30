@@ -32,9 +32,16 @@ export async function cachedQuery<T>(
   const draft = await isDraftMode()
   if (draft) return fn({ payload: await getPayloadClient(), draft: true })
 
-  return unstable_cache(async () => fn({ payload: await getPayloadClient(), draft: false }), key, {
-    tags: [...tags, CACHE_TAGS.all],
-  })()
+  // La versión del despliegue va en la clave: una migración puede cambiar los datos, y sin esto
+  // el sitio nuevo seguiría mostrando lo que cacheó el anterior.
+  const version = process.env.VERCEL_DEPLOYMENT_ID || process.env.VERCEL_GIT_COMMIT_SHA || 'local'
+  return unstable_cache(
+    async () => fn({ payload: await getPayloadClient(), draft: false }),
+    [version, ...key],
+    {
+      tags: [...tags, CACHE_TAGS.all],
+    },
+  )()
 }
 
 /**
