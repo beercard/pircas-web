@@ -440,7 +440,7 @@ export default async function ShopPage({ searchParams }: Props) {
             )}
 
             {products.length ? (
-              <ul className="grid grid-cols-2 gap-2 sm:gap-3 md:grid-cols-3 2xl:grid-cols-4">
+              <ul className="-mx-2 grid grid-cols-2 gap-2 sm:mx-0 sm:gap-3 md:grid-cols-3 2xl:grid-cols-4">
                 {products.map((product, i) => (
                   <li key={product.id}>
                     <ShopProductCard product={product} priority={i < 4} />

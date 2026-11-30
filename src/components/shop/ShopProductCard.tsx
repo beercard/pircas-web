@@ -5,10 +5,7 @@ import type { ShopProduct } from '@/lib/shop/config'
 import { pathFor } from '@/lib/routes'
 
 import { QuickAddButton } from './AddToCart'
-import { PriceBlock, ProductBadges } from './Price'
-
-/** Grilla de la tienda: 2 columnas en celular, hasta 4 en desktop. */
-export const SHOP_GRID = 'grid grid-cols-2 gap-2 sm:gap-3 md:grid-cols-3'
+import { CardPrice, ProductBadges } from './Price'
 
 /** Tarjeta de producto: foto, precio, cuotas, transferencia y botón de compra. */
 export function ShopProductCard({
@@ -21,7 +18,7 @@ export function ShopProductCard({
   const href = pathFor('products', product.slug)
   return (
     <article className="group relative flex h-full flex-col border border-ink/10 bg-white transition-[border-color,box-shadow] duration-300 hover:border-ink/40 hover:shadow-float">
-      <div className="relative aspect-[4/3] overflow-hidden bg-stone">
+      <div className="relative aspect-[3/2] overflow-hidden bg-stone sm:aspect-[4/3]">
         {product.image && (
           <Image
             src={product.image.url}
@@ -34,15 +31,15 @@ export function ShopProductCard({
         )}
         <ProductBadges product={product} />
       </div>
-      <div className="flex flex-1 flex-col gap-2 p-2.5 sm:gap-2.5 sm:p-4">
-        <h3 className="line-clamp-3 text-[0.8125rem] leading-snug font-medium sm:line-clamp-2 sm:text-base">
+      <div className="flex flex-1 flex-col gap-2 px-2.5 pt-3 pb-2.5 sm:gap-2.5 sm:p-4">
+        <h3 className="line-clamp-3 text-xs leading-[1.4] font-medium sm:line-clamp-2 sm:text-base sm:leading-snug">
           {/* Toda la tarjeta lleva a la ficha (el botón queda por encima). */}
           <Link href={href} className="after:absolute after:inset-0 hover:text-brand">
             {product.name}
           </Link>
         </h3>
         {(product.measure || product.measureCount > 0 || product.colors.length > 0) && (
-          <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[0.6875rem] font-normal text-muted sm:text-xs">
+          <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[0.625rem] leading-none font-normal text-muted sm:text-xs">
             {product.measure && <span>{product.measure}</span>}
             {product.measureCount > 0 && (
               <span>
@@ -58,7 +55,7 @@ export function ShopProductCard({
                   <span
                     key={c.value}
                     aria-hidden="true"
-                    className="size-3 rounded-full border border-ink/25"
+                    className="size-2.5 rounded-full border border-ink/25 sm:size-3"
                     style={{ backgroundColor: c.hex }}
                   />
                 ))}
@@ -66,8 +63,8 @@ export function ShopProductCard({
             )}
           </p>
         )}
-        <div className="mt-auto flex flex-col gap-2.5 pt-1">
-          <PriceBlock price={product.price} from={product.priceVaries} />
+        <div className="mt-auto flex flex-col gap-3 pt-2">
+          <CardPrice price={product.price} from={product.priceVaries} />
           <QuickAddButton product={product} />
         </div>
       </div>

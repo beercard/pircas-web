@@ -29,7 +29,7 @@ export function QuickAddButton({ product }: { product: ShopProduct }) {
   const labels = useShopLabels()
   const className = cn(
     buttonVariants({ variant: added ? 'dark' : 'primary', size: 'sm' }),
-    'relative z-[2] min-h-10 w-full justify-center gap-2 px-2 text-[0.625rem] tracking-[0.06em] sm:min-h-11 sm:text-[0.6875rem] sm:tracking-[0.14em]',
+    'relative z-[2] min-h-10 w-full justify-center gap-1.5 px-2 text-xs tracking-normal normal-case sm:min-h-11 sm:text-[0.8125rem]',
   )
   if (product.availability === 'out_of_stock' || product.needsChoice)
     return (
@@ -60,9 +60,9 @@ export function QuickAddButton({ product }: { product: ShopProduct }) {
       className={className}
     >
       {added ? (
-        <Check aria-hidden="true" className="size-4" />
+        <Check aria-hidden="true" className="size-3.5 sm:size-4" />
       ) : (
-        <ShoppingCart aria-hidden="true" className="size-4" />
+        <ShoppingCart aria-hidden="true" className="size-3.5 sm:size-4" />
       )}
       {added ? 'Agregado' : 'Agregar'}
     </button>
@@ -262,7 +262,7 @@ export function BuyBox({
   return (
     <div className="flex flex-col gap-5">
       <div className="flex flex-col gap-3">
-        <PriceBlock price={unit} size="detail" />
+        <PriceBlock price={unit} />
         {product.promo && (
           <p className="flex flex-wrap items-center gap-x-2.5 gap-y-1 border-l-2 border-success bg-success/8 px-3.5 py-2.5 text-sm">
             <span className="font-semibold text-success">{product.promo.label}</span>

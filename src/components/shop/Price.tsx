@@ -2,54 +2,26 @@ import { cn } from '@/lib/cn'
 import type { ShopProduct } from '@/lib/shop/config'
 import { formatPrice, type PriceBreakdown } from '@/lib/shop/pricing'
 
-/** Precio: anterior tachado + % OFF, precio final, cuotas y precio por transferencia. */
-export function PriceBlock({
-  price,
-  from,
-  size = 'card',
-}: {
-  price: PriceBreakdown
-  /** Antepone "desde" (hay medidas con distinto precio). */
-  from?: boolean
-  size?: 'card' | 'detail'
-}) {
-  const detail = size === 'detail'
+/** Precio de la ficha: anterior tachado + % OFF, precio final, cuotas y transferencia. */
+export function PriceBlock({ price }: { price: PriceBreakdown }) {
   return (
-    <div className={cn('flex flex-col', detail ? 'gap-1.5' : 'gap-0.5')}>
+    <div className="flex flex-col gap-1.5">
       {price.compareAt && (
-        <p
-          className={cn(
-            'font-normal text-muted',
-            detail ? 'text-base' : 'text-xs sm:text-[0.8125rem]',
-          )}
-        >
+        <p className="text-base font-normal text-muted">
           <span className="sr-only">Precio anterior: </span>
           <s>{formatPrice(price.compareAt)}</s>
         </p>
       )}
       <p className="flex flex-wrap items-baseline gap-x-2">
-        {from && <span className="text-xs font-normal text-muted">desde</span>}
-        <span
-          className={cn(
-            'font-semibold tracking-[-0.02em] text-ink tabular-nums',
-            detail
-              ? 'text-[clamp(1.875rem,1.5rem+1.6vw,2.625rem)] leading-none'
-              : 'text-[1.1875rem] leading-tight sm:text-[1.375rem]',
-          )}
-        >
+        <span className="text-[clamp(1.875rem,1.5rem+1.6vw,2.625rem)] leading-none font-semibold tracking-[-0.02em] text-ink tabular-nums">
           {formatPrice(price.list)}
         </span>
-        {detail && price.offPercent > 0 && (
+        {price.offPercent > 0 && (
           <span className="text-lg font-semibold text-success">{price.offPercent}% OFF</span>
         )}
       </p>
       {price.installments > 1 && (
-        <p
-          className={cn(
-            'font-normal text-ink',
-            detail ? 'text-base' : 'text-xs leading-snug sm:text-[0.8125rem]',
-          )}
-        >
+        <p className="text-base font-normal text-ink">
           {price.installments} cuotas sin interés de{' '}
           <span className="font-semibold whitespace-nowrap">
             {formatPrice(price.installmentAmount)}
@@ -57,14 +29,48 @@ export function PriceBlock({
         </p>
       )}
       {price.transfer < price.list && (
-        <p
-          className={cn(
-            'font-semibold text-success',
-            detail ? 'text-lg' : 'text-xs leading-snug sm:text-[0.8125rem]',
-          )}
-        >
+        <p className="text-lg font-semibold text-success">
           {formatPrice(price.transfer)}{' '}
-          <span className="font-normal">con transferencia{detail ? ' o efectivo' : ''}</span>
+          <span className="font-normal">con transferencia o efectivo</span>
+        </p>
+      )}
+    </div>
+  )
+}
+
+/**
+ * Precio de la tarjeta: un dato por renglón y textos cortos, para que en la grilla de dos
+ * columnas del celular nada se corte ni quede amontonado.
+ */
+export function CardPrice({ price, from }: { price: PriceBreakdown; from?: boolean }) {
+  const small = 'text-[0.6875rem] leading-none font-normal whitespace-nowrap sm:text-[0.8125rem]'
+  return (
+    <div className="flex flex-col gap-[0.4375rem] sm:gap-2">
+      {(from || price.compareAt) && (
+        <p className={cn(small, 'text-muted')}>
+          {from && 'Desde '}
+          {price.compareAt && (
+            <>
+              <span className="sr-only">Precio anterior: </span>
+              <s>{formatPrice(price.compareAt)}</s>
+            </>
+          )}
+        </p>
+      )}
+      <p className="text-[1.0625rem] leading-none font-semibold tracking-[-0.02em] whitespace-nowrap text-ink tabular-nums sm:text-[1.375rem]">
+        {formatPrice(price.list)}
+      </p>
+      {price.installments > 1 && (
+        <p className={cn(small, 'text-ink')}>
+          <span className="sm:hidden">{price.installments}x</span>
+          <span className="max-sm:hidden">{price.installments} cuotas de</span>{' '}
+          <span className="font-semibold">{formatPrice(price.installmentAmount)}</span> sin interés
+        </p>
+      )}
+      {price.transfer < price.list && (
+        <p className={cn(small, 'text-success')}>
+          <span className="font-semibold">{formatPrice(price.transfer)}</span>
+          <span className="max-sm:hidden"> con</span> transferencia
         </p>
       )}
     </div>
@@ -75,10 +81,11 @@ export function PriceBlock({
 export function ProductBadges({ product }: { product: ShopProduct }) {
   const out = product.availability === 'out_of_stock'
   const off = product.price.offPercent
-  const badge = 'px-2 py-1 text-[0.6875rem] leading-none font-semibold text-white'
+  const badge =
+    'px-1.5 py-1 text-[0.5625rem] leading-none font-semibold text-white sm:px-2 sm:text-[0.6875rem]'
   if (!out && !off && !product.promo && !product.featured) return null
   return (
-    <span className="pointer-events-none absolute top-0 left-0 z-[1] flex flex-col items-start gap-1 p-2">
+    <span className="pointer-events-none absolute top-0 left-0 z-[1] flex flex-col items-start gap-1 p-1.5 sm:p-2">
       {out && <span className={cn(badge, 'bg-ink-deep')}>Sin stock</span>}
       {!out && off > 0 && (
         <span className={cn(badge, 'rounded-door bg-brand pr-3.5')}>{off}% OFF</span>
