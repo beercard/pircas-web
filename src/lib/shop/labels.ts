@@ -1,11 +1,11 @@
-/** Textos de los botones de la tienda (se editan en Configuración → Presupuesto online). */
+/** Textos de los botones de la tienda (se editan en Configuración → Tienda online). */
 export type ShopLabels = { card: string; choose: string; add: string; now: string }
 
 export const DEFAULT_SHOP_LABELS: ShopLabels = {
-  card: 'Pedir presupuesto',
-  choose: 'Elegir medida',
-  add: 'Agregar al presupuesto',
-  now: 'Pedir presupuesto ahora',
+  card: 'Ver producto',
+  choose: 'Elegir opciones',
+  add: 'Agregar al carrito',
+  now: 'Comprar ahora',
 }
 
 type Raw = Partial<Record<keyof ShopLabels, string | null>> | null | undefined

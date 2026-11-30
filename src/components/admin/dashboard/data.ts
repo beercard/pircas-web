@@ -106,12 +106,25 @@ export async function getDashboardData(payload: Payload, isSuperAdmin: boolean) 
           sort: '-lastLoginAt',
         })
       : null,
-    payload.find({ collection: 'orders', limit: 5, depth: 0, sort: '-createdAt' }),
-    payload.count({ collection: 'orders', where: { status: { equals: 'pending' } } }),
+    payload.find({
+      collection: 'orders',
+      where: { kind: { not_equals: 'quote' } },
+      limit: 5,
+      depth: 0,
+      sort: '-createdAt',
+    }),
+    payload.count({
+      collection: 'orders',
+      where: { and: [{ status: { equals: 'pending' } }, { kind: { not_equals: 'quote' } }] },
+    }),
     payload.find({
       collection: 'orders',
       where: {
-        and: [{ createdAt: { greater_than_equal: since30 } }, { status: { not_equals: 'lost' } }],
+        and: [
+          { createdAt: { greater_than_equal: since30 } },
+          { status: { not_equals: 'cancelled' } },
+          { kind: { not_equals: 'quote' } },
+        ],
       },
       limit: 2000,
       depth: 0,
@@ -276,9 +289,9 @@ export async function getDashboardData(payload: Payload, isSuperAdmin: boolean) 
       recent: recentOrders.docs,
       pending: pendingOrders.totalDocs,
       orders30: orders30.docs.length,
-      quoted30: orders30.docs.reduce((sum, o) => sum + (o.total ?? 0), 0),
-      won30: orders30.docs
-        .filter((o) => o.status === 'won')
+      sales30: orders30.docs.reduce((sum, o) => sum + (o.total ?? 0), 0),
+      paid30: orders30.docs
+        .filter((o) => o.paymentStatus === 'paid')
         .reduce((sum, o) => sum + (o.total ?? 0), 0),
       products: shopProducts.totalDocs,
     },

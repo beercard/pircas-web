@@ -1,5 +1,5 @@
 import { cn } from '@/lib/cn'
-import type { CmsLink as CmsLinkData } from '@/lib/links'
+import { resolveLink, type CmsLink as CmsLinkData } from '@/lib/links'
 
 import { CmsLink } from './CmsLink'
 
@@ -24,17 +24,26 @@ export function CmsLinks({
   size?: 'md' | 'lg'
   stretch?: boolean
 }) {
-  if (!links?.length) return null
+  // Botones que terminan en el mismo lugar (ej. dos a la tienda): queda el primero.
+  const seen = new Set<string>()
+  const rows = (links ?? []).filter((row) => {
+    const href = resolveLink(row.link)?.href
+    if (!href) return true
+    if (seen.has(href)) return false
+    seen.add(href)
+    return true
+  })
+  if (!rows.length) return null
   return (
     <div className={cn('flex flex-wrap gap-3', className)}>
-      {links.map((row, i) => (
+      {rows.map((row, i) => (
         <CmsLink
           key={row.id ?? i}
           link={row.link}
           dark={dark}
           brandBg={brandBg}
           size={size}
-          stretch={stretch}
+          stretch={stretch && rows.length > 1}
           arrow
         />
       ))}

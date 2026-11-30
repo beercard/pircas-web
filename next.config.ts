@@ -29,12 +29,15 @@ const nextConfig: NextConfig = {
     minimumCacheTTL: 60 * 60 * 24 * 30,
   },
   async redirects() {
-    // El carrito y la compra online pasaron a ser el presupuesto automático.
+    // Temporales: las rutas cortas pueden cambiar y los navegadores no deben memorizarlas.
     return [
-      { source: '/carrito', destination: '/presupuesto', permanent: true },
-      { source: '/checkout', destination: '/presupuesto', permanent: true },
-      { source: '/pedido/:number', destination: '/presupuesto/:number', permanent: true },
-      { source: '/seguimiento', destination: '/tienda', permanent: true },
+      { source: '/carrito', destination: '/mi-carrito', permanent: false },
+      { source: '/checkout', destination: '/finalizar-compra', permanent: false },
+      { source: '/presupuesto', destination: '/mi-carrito', permanent: false },
+      { source: '/pedido/:number', destination: '/compra/:number', permanent: false },
+      { source: '/seguimiento', destination: '/mi-pedido', permanent: false },
+      // Los pedidos de medida especial van por WhatsApp desde cada producto.
+      { source: '/cotizador', destination: '/tienda', permanent: false },
     ]
   },
   async headers() {

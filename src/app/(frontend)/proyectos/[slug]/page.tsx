@@ -80,8 +80,7 @@ export default async function ProjectPage({ params }: Props) {
         params={{ project: project.title, location: project.location ?? undefined }}
       />
 
-      <section className="on-dark relative -mt-header flex min-h-[min(82svh,47.5rem)] overflow-hidden bg-ink text-white">
-        <span data-over-hero hidden />
+      <section className="on-dark relative flex min-h-[min(66svh,42rem)] overflow-hidden bg-ink text-white">
         <CmsImage media={project.coverImage} fill priority sizes="100vw" />
         <div
           aria-hidden="true"

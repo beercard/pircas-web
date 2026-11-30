@@ -1,9 +1,8 @@
 /**
- * Medidas y opciones de un producto del presupuesto (módulo puro: navegador, servidor y tests).
+ * Medidas y opciones de un producto (módulo puro: navegador, servidor y tests).
  *
  * Cada fila es una combinación con precio propio: medida + color (si el precio cambia por
- * color) + opción (ej. "Reja 3/8"). El navegador recibe las filas SIN precio, solo para
- * saber qué combinaciones existen.
+ * color) + opción (ej. "Reja 3/8").
  */
 
 export type VariantKey = {
@@ -14,7 +13,12 @@ export type VariantKey = {
   option: string | null
 }
 
-export type VariantRow = VariantKey & { price: number }
+/** `price` = neto vigente (con la oferta); `compare` = neto anterior si está en oferta. */
+export type VariantRow = VariantKey & {
+  price: number
+  compare?: number | null
+  soldOut?: boolean
+}
 
 export type ChoiceGroup = { label: string; values: string[] }
 

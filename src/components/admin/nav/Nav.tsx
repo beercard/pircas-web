@@ -32,8 +32,12 @@ export async function PircasNav({ payload, permissions, user, visibleEntities }:
     : 0
 
   const newOrders = canSee({ type: 'collections', slug: 'orders' })
-    ? (await payload.count({ collection: 'orders', where: { status: { equals: 'pending' } } }))
-        .totalDocs
+    ? (
+        await payload.count({
+          collection: 'orders',
+          where: { and: [{ status: { equals: 'pending' } }, { kind: { not_equals: 'quote' } }] },
+        })
+      ).totalDocs
     : 0
 
   const sections = NAV_SECTIONS.flatMap((s): ClientNavSection[] => {
@@ -43,7 +47,7 @@ export async function PircasNav({ payload, permissions, user, visibleEntities }:
       ]
     const items = (s.items ?? [])
       .filter((i) => canSee(i.entity))
-      .map((i) => ({ label: i.label, href: `${adminRoute}${entityPath(i.entity)}` }))
+      .map((i) => ({ label: i.label, href: `${adminRoute}${i.path ?? entityPath(i.entity)}` }))
     if (!items.length) return []
     return [
       {

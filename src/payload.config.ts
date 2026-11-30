@@ -5,6 +5,7 @@ import { buildConfig } from 'payload'
 import sharp from 'sharp'
 import { fileURLToPath } from 'url'
 
+import { Coupons } from './collections/Coupons'
 import { Leads } from './collections/Leads'
 import { Media } from './collections/Media'
 import { Orders } from './collections/Orders'
@@ -12,6 +13,7 @@ import { Pages } from './collections/Pages'
 import { ProductCategories } from './collections/ProductCategories'
 import { ProductLines } from './collections/ProductLines'
 import { Products } from './collections/Products'
+import { Promotions } from './collections/Promotions'
 import { ProjectCategories } from './collections/ProjectCategories'
 import { Projects } from './collections/Projects'
 import { Users } from './collections/Users'
@@ -74,6 +76,11 @@ export default buildConfig({
       // Menú lateral por tareas y pantalla de inicio propia (estilo Shopify / Tiendanube).
       Nav: '@/components/admin/nav/Nav#PircasNav',
       views: {
+        precios: {
+          Component: '@/components/admin/prices/PricesView#PricesView',
+          path: '/precios',
+          meta: { title: 'Actualizar precios' },
+        },
         dashboard: { Component: '@/components/admin/dashboard/DashboardView#DashboardView' },
       },
       beforeLogin: ['@/components/admin/login/LoginIntro#LoginIntro'],
@@ -109,6 +116,8 @@ export default buildConfig({
     Media,
     Leads,
     Orders,
+    Promotions,
+    Coupons,
     Users,
   ],
   globals: [

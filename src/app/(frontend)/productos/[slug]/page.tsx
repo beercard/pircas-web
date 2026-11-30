@@ -1,14 +1,13 @@
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 
-import { TrackView } from '@/components/analytics/TrackView'
 import { ProductCard } from '@/components/cards/ProductCard'
 import { ProductConfigurator } from '@/components/catalog/ProductConfigurator'
 import { ProductGallery } from '@/components/catalog/ProductGallery'
 import { RichText } from '@/components/cms/RichText'
-import { TrackedAnchor } from '@/components/analytics/TrackedAnchor'
-import { QuoteBox } from '@/components/shop/AddToQuote'
-import { ShopProductCard } from '@/components/shop/ShopProductCard'
+import { BuyBox } from '@/components/shop/AddToCart'
+import { RecentlyViewed } from '@/components/shop/RecentlyViewed'
+import { ProductRow } from '@/components/shop/ShopProductCard'
 import { JsonLd } from '@/components/seo/JsonLd'
 import { Accordion, SpecRows } from '@/components/ui/Accordion'
 import { Breadcrumbs } from '@/components/ui/Breadcrumbs'
@@ -24,7 +23,8 @@ import { productJsonLd } from '@/lib/seo/jsonld'
 import { productSeoDescription, productSeoTitle } from '@/lib/seo/describe'
 import { buildMetadata } from '@/lib/seo/metadata'
 import { getShopConfig, toShopProduct } from '@/lib/shop/config'
-import { getWhatsAppConfig, productWhatsAppMessage, whatsappUrl } from '@/lib/whatsapp'
+import { formatPrice } from '@/lib/shop/pricing'
+import { getWhatsAppConfig } from '@/lib/whatsapp'
 
 type Props = { params: Promise<{ slug: string }> }
 
@@ -32,7 +32,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const product = await getProductBySlug((await params).slug)
   if (!product) return {}
   const shopConfig = await getShopConfig()
-  const shop = shopConfig.enabled ? toShopProduct(product) : null
+  const shop = shopConfig.enabled ? toShopProduct(product, shopConfig) : null
   return buildMetadata({
     path: pathFor('products', product.slug),
     title: productSeoTitle(product, shop),
@@ -64,13 +64,11 @@ export default async function ProductPage({ params }: Props) {
     getProducts({
       categoryId: isPopulated(product.category) ? product.category.id : undefined,
       excludeId: product.id,
-      limit: 4,
+      limit: 24,
     }),
   ])
   const category = isPopulated(product.category) ? product.category : null
-  // Producto de medida estándar: se suma al presupuesto online (sin precio a la vista).
-  const shopProduct = shopConfig.enabled ? toShopProduct(product, { full: true }) : null
-  const waConsult = whatsappUrl(getWhatsAppConfig(site), productWhatsAppMessage(product.name))
+  const shopProduct = shopConfig.enabled ? toShopProduct(product, shopConfig, { full: true }) : null
   const line = isPopulated(product.line) ? product.line : null
   const path = pathFor('products', product.slug)
 
@@ -80,12 +78,25 @@ export default async function ProductPage({ params }: Props) {
     ...(site.productInfoPanels ?? []).map((p) => ({ title: p.title, rows: p.rows ?? [] })),
   ].filter((p) => p.rows.length)
 
-  const quoteHref = `${ROUTES.quote}?producto=${encodeURIComponent(product.slug)}${line ? `&linea=${encodeURIComponent(line.slug)}` : ''}`
+  const wa = getWhatsAppConfig(site)
+  const relatedShop = shopConfig.enabled
+    ? related.flatMap((p) => toShopProduct(p, shopConfig) ?? []).slice(0, 8)
+    : []
+  const deliveryOption = shopConfig.shipping.find((m) => m.type === 'delivery')
+  const pickupOption = shopConfig.shipping.find((m) => m.type === 'pickup')
+  const shippingNote = deliveryOption
+    ? deliveryOption.freeFrom && !deliveryOption.quoteLater
+      ? `Envío gratis desde ${formatPrice(deliveryOption.freeFrom)}.`
+      : [`${deliveryOption.label}.`, deliveryOption.description].filter(Boolean).join(' ')
+    : null
+  const pickupNote = pickupOption
+    ? [`${pickupOption.label} gratis.`, pickupOption.description].filter(Boolean).join(' ')
+    : null
   const hasApplications = Boolean(
     product.applicationsIntro || product.applications?.length || product.applicationImage,
   )
   const crumbs = [
-    { name: 'Productos', path: ROUTES.products },
+    { name: 'Tienda', path: ROUTES.shop },
     ...(category
       ? [{ name: category.name, path: pathFor('product-categories', category.slug) }]
       : []),
@@ -94,93 +105,51 @@ export default async function ProductPage({ params }: Props) {
 
   return (
     <>
-      <TrackView
-        event="product_view"
-        params={{ product: product.name, category: category?.name, line: line?.name }}
-      />
-      <JsonLd data={productJsonLd(product, path, site.brandName)} />
+      <JsonLd data={productJsonLd(product, path, site.brandName, shopProduct)} />
 
-      <section className="bg-paper pt-[clamp(2rem,4vw,3.5rem)] pb-[clamp(3.5rem,7vw,6.875rem)]">
-        <div className="container-site flex flex-col gap-[clamp(1.75rem,3vw,2.75rem)]">
-          <Breadcrumbs items={crumbs} />
+      <section className="bg-paper pt-4 pb-10 lg:pt-8 lg:pb-16">
+        <div className="container-site flex flex-col gap-4 lg:gap-6">
+          <div className="hidden sm:block">
+            <Breadcrumbs items={crumbs} />
+          </div>
           {/* Celular: fotos → datos y compra → descripción. Desktop: la descripción va debajo de las fotos. */}
-          <div className="grid items-start gap-[clamp(1.75rem,3.5vw,4rem)] lg:grid-cols-2 lg:grid-rows-[auto_1fr]">
-            <div className="lg:col-start-1 lg:row-start-1">
+          <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] lg:grid-rows-[auto_1fr] lg:gap-[clamp(2rem,3.5vw,4rem)]">
+            <div className="min-w-0 lg:col-start-1 lg:row-start-1">
               <ProductGallery images={images} name={product.name} />
             </div>
-            <div className="flex flex-col gap-[22px] lg:col-start-2 lg:row-span-2 lg:row-start-1">
+            <div className="flex min-w-0 flex-col gap-4 lg:col-start-2 lg:row-span-2 lg:row-start-1">
               {(category || line) && (
-                <p className="eyebrow tracking-[0.3em]">
+                <p className="text-sm font-normal text-muted">
                   {[category?.name, line?.name].filter(Boolean).join(' · ')}
                 </p>
               )}
-              <h1 className="text-[clamp(2rem,1.3rem+2.8vw,3.75rem)] leading-[1.02] tracking-[-0.03em]">
+              <h1 className="text-[clamp(1.375rem,1.1rem+1.2vw,2.125rem)] leading-tight tracking-[-0.02em]">
                 {product.name}
               </h1>
-              <p className="max-w-[52ch] text-base leading-[1.7] font-normal text-muted">
-                {product.shortDescription}
-              </p>
-              <Facts facts={product.facts} />
               {shopProduct ? (
-                <div className="flex flex-col gap-6 border-y border-line py-6">
-                  <div className="flex flex-col gap-1.5">
-                    {shopProduct.measure && (
-                      <p className="text-sm font-normal text-muted">
-                        Medida estándar:{' '}
-                        <span className="font-medium text-ink">{shopProduct.measure}</span>
-                      </p>
-                    )}
-                    {shopProduct.measureCount > 0 && (
-                      <p className="text-sm font-normal text-muted">
-                        Disponible en{' '}
-                        <span className="font-medium text-ink">
-                          {shopProduct.measureCount} medidas estándar
-                        </span>
-                        . Elegí la tuya:
-                      </p>
-                    )}
-                    <p className="text-sm font-normal text-muted">
-                      Agregalo al presupuesto, dejá tu WhatsApp y recibí el precio{' '}
-                      <span className="font-medium text-ink">en el acto</span>, con{' '}
-                      {shopConfig.rules.transferDiscount}% off por transferencia o{' '}
-                      {shopConfig.rules.installments} cuotas sin interés.
-                    </p>
-                  </div>
-                  <QuoteBox product={shopProduct} />
-                  <p className="text-sm font-normal text-muted">
-                    ¿Necesitás otra medida?{' '}
-                    <a
-                      href={quoteHref}
-                      className="text-ink underline underline-offset-4 hover:text-brand"
-                    >
-                      Pedí un presupuesto a medida
-                    </a>
-                    {waConsult && (
-                      <>
-                        {' '}
-                        o{' '}
-                        <TrackedAnchor
-                          href={waConsult}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          event="whatsapp_click"
-                          params={{ location: 'product_shop' }}
-                          className="text-ink underline underline-offset-4 hover:text-brand"
-                        >
-                          consultanos por WhatsApp
-                        </TrackedAnchor>
-                      </>
-                    )}
-                    .
+                <>
+                  <BuyBox
+                    product={shopProduct}
+                    whatsappNumber={wa.number}
+                    shippingNote={shippingNote}
+                    pickupNote={pickupNote}
+                  />
+                  <p className="max-w-[60ch] border-t border-line pt-5 text-[0.9375rem] leading-[1.7] font-normal text-muted">
+                    {product.shortDescription}
                   </p>
-                </div>
+                  <Facts facts={product.facts} />
+                </>
               ) : (
-                <ProductConfigurator
-                  configurations={(product.configurations ?? []).map((c) => c.text)}
-                  whatsappNumber={getWhatsAppConfig(site).number}
-                  productName={product.name}
-                  quoteHref={quoteHref}
-                />
+                <>
+                  <p className="max-w-[52ch] text-base leading-[1.7] font-normal text-muted">
+                    {product.shortDescription}
+                  </p>
+                  <ProductConfigurator
+                    configurations={(product.configurations ?? []).map((c) => c.text)}
+                    whatsappNumber={wa.number}
+                    productName={product.name}
+                  />
+                </>
               )}
               {panels.length > 0 && (
                 <Accordion
@@ -231,26 +200,35 @@ export default async function ProductPage({ params }: Props) {
         </section>
       )}
 
-      {related.length > 0 && (
-        <section className="bg-paper py-[clamp(3.25rem,6vw,6.875rem)]">
-          <div className="container-site flex flex-col gap-[26px]">
-            <h2 className="text-h3">Productos relacionados</h2>
-            <ul className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,15.625rem),1fr))] gap-3">
-              {related.map((p) => {
-                const sp = shopConfig.enabled ? toShopProduct(p) : null
-                return (
+      {(relatedShop.length > 0 || related.length > 0) && (
+        <section className="bg-paper py-10">
+          <div className="container-site flex flex-col gap-4">
+            <h2 className="text-xl tracking-[-0.02em] sm:text-2xl">También te puede interesar</h2>
+            {relatedShop.length > 0 ? (
+              <ProductRow products={relatedShop} />
+            ) : (
+              <ul className="grid grid-cols-2 gap-2 sm:gap-3 md:grid-cols-4">
+                {related.slice(0, 4).map((p) => (
                   <li key={p.id}>
-                    {sp ? (
-                      <ShopProductCard product={sp} />
-                    ) : (
-                      <ProductCard product={p} showDescription={false} />
-                    )}
+                    <ProductCard product={p} showDescription={false} />
                   </li>
-                )
-              })}
-            </ul>
+                ))}
+              </ul>
+            )}
           </div>
         </section>
+      )}
+      {shopProduct && (
+        <RecentlyViewed
+          current={{
+            id: shopProduct.id,
+            slug: shopProduct.slug,
+            name: shopProduct.name,
+            image: shopProduct.image?.url ?? null,
+            price: shopProduct.price.list,
+            from: shopProduct.priceVaries,
+          }}
+        />
       )}
     </>
   )

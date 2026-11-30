@@ -1,22 +1,19 @@
 import { CheckCircle2 } from 'lucide-react'
 import type { Metadata } from 'next'
 import Link from 'next/link'
-import { notFound } from 'next/navigation'
+import { notFound, redirect } from 'next/navigation'
 
 import { TrackedAnchor } from '@/components/analytics/TrackedAnchor'
 import { PrintButton } from '@/components/shop/PrintButton'
 import { QuoteDocument } from '@/components/shop/QuoteDocument'
-import { QuoteSteps } from '@/components/shop/QuoteSteps'
 import { buttonVariants } from '@/components/ui/button-variants'
 import { WhatsAppIcon } from '@/components/ui/WhatsAppIcon'
 import { cn } from '@/lib/cn'
 import { getPayloadClient } from '@/lib/data/client'
 import { getShopSettings, getSiteSettings } from '@/lib/data/globals'
 import { ROUTES } from '@/lib/routes'
-import { toShopConfig } from '@/lib/shop/config'
-import { quoteUrl } from '@/lib/shop/links'
-import { customerQuoteMessage } from '@/lib/shop/notify'
-import { findQuoteByToken } from '@/lib/shop/quote'
+import { orderUrl } from '@/lib/shop/links'
+import { findOrderByToken } from '@/lib/shop/order'
 import { formatPrice } from '@/lib/shop/pricing'
 import { getWhatsAppConfig, whatsappUrl } from '@/lib/whatsapp'
 
@@ -43,13 +40,17 @@ const dateOf = (iso: string, days = 0) =>
 export default async function QuoteResultPage({ params, searchParams }: Props) {
   const [{ number }, sp] = await Promise.all([params, searchParams])
   const payload = await getPayloadClient()
-  const order = await findQuoteByToken(payload, number, sp.t ?? '')
+  const order = await findOrderByToken(payload, number, sp.t ?? '')
   if (!order) notFound()
+  if (order.kind !== 'quote') redirect(`${ROUTES.order}/${order.orderNumber}?t=${sp.t ?? ''}`)
 
   const [site, shop] = await Promise.all([getSiteSettings(), getShopSettings()])
-  const config = toShopConfig(shop)
-  const url = quoteUrl(order, sp.t ?? '')
-  const wa = whatsappUrl(getWhatsAppConfig(site), customerQuoteMessage(order, url))
+  const validityDays = shop.validityDays || 7
+  const url = orderUrl(order, sp.t ?? '')
+  const wa = whatsappUrl(
+    getWhatsAppConfig(site),
+    `Hola PIRCAS, soy ${order.customerName}. Quiero avanzar con el presupuesto ${order.orderNumber}: ${url}`,
+  )
   const total = order.total ?? 0
   const transfer = order.transferTotal ?? total
   const first = order.customerName.split(' ')[0]
@@ -59,7 +60,7 @@ export default async function QuoteResultPage({ params, searchParams }: Props) {
 
   return (
     <>
-      <QuoteDocument order={order} site={site} validityDays={config.validityDays} url={url} />
+      <QuoteDocument order={order} site={site} validityDays={validityDays} url={url} />
       <section
         data-no-cta-bar
         className="bg-paper pt-[clamp(2rem,4vw,3.5rem)] pb-section-sm print:hidden"
@@ -82,17 +83,13 @@ export default async function QuoteResultPage({ params, searchParams }: Props) {
             )}
           </header>
 
-          <div className="print:hidden">
-            <QuoteSteps current={3} title={false} />
-          </div>
-
           <div className="grid items-start gap-[clamp(1.25rem,2.5vw,2rem)] lg:grid-cols-[minmax(0,1fr)_23rem]">
             <div className={card}>
               <div className="mb-2 flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1">
                 <h2 className={label}>Detalle</h2>
                 <p className="text-xs font-normal text-muted">
                   {dateOf(order.createdAt)} · válido hasta el{' '}
-                  {dateOf(order.createdAt, config.validityDays)}
+                  {dateOf(order.createdAt, validityDays)}
                 </p>
               </div>
               <ul className="divide-y divide-line">
@@ -162,7 +159,7 @@ export default async function QuoteResultPage({ params, searchParams }: Props) {
                     href={wa}
                     target="_blank"
                     rel="noopener noreferrer"
-                    event="quote_whatsapp_click"
+                    event="whatsapp_click"
                     params={waParams}
                     className={cn(buttonVariants({ variant: 'primary' }), 'justify-center')}
                   >
@@ -175,7 +172,7 @@ export default async function QuoteResultPage({ params, searchParams }: Props) {
                   href={ROUTES.shop}
                   className="py-1.5 text-center text-sm font-normal text-muted underline underline-offset-4 hover:text-brand"
                 >
-                  Armar otro presupuesto
+                  Ir a la tienda
                 </Link>
               </div>
               <div className={cn(card, 'flex flex-col gap-2 text-sm')}>

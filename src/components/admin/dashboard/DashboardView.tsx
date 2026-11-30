@@ -1,10 +1,12 @@
 import { Gutter, Link } from '@payloadcms/ui'
 import {
   ArrowUpRight,
+  BadgePercent,
   BriefcaseBusiness,
   Camera,
   ChevronRight,
   CircleCheck,
+  CircleDollarSign,
   Circle,
   House,
   Inbox,
@@ -21,7 +23,7 @@ import type { Payload, TypedUser } from 'payload'
 import type { Lead } from '@/payload-types'
 import { labelFor, LEAD_STATUSES } from '@/lib/options'
 import { formatARS } from '@/lib/quote/pricing'
-import { quoteStatusLabel } from '@/lib/shop/options'
+import { orderStatusLabel, paymentMethodLabel, paymentStatusLabel } from '@/lib/shop/options'
 
 import { getDashboardData } from './data'
 import { greeting, longDate, plural, timeAgo } from './format'
@@ -80,12 +82,24 @@ export async function DashboardView({ payload, user }: Props) {
 
   const actions: Action[] = [
     {
-      title: 'Contactar presupuestos',
+      title: 'Atender pedidos',
       text: data.shop.pending
-        ? plural(data.shop.pending, 'presupuesto nuevo', 'presupuestos nuevos')
-        : 'Sin presupuestos nuevos',
+        ? plural(data.shop.pending, 'pedido nuevo', 'pedidos nuevos')
+        : 'Sin pedidos pendientes',
       href: data.shop.pending ? pendingOrdersHref : ordersHref,
       icon: ShoppingCart,
+    },
+    {
+      title: 'Actualizar precios',
+      text: 'Todos juntos o por porcentaje',
+      href: '/admin/precios',
+      icon: CircleDollarSign,
+    },
+    {
+      title: 'Crear una promoción',
+      text: '2x1, 3x2, % de descuento…',
+      href: '/admin/collections/promotions/create',
+      icon: BadgePercent,
     },
     {
       title: 'Responder consultas',
@@ -147,7 +161,7 @@ export async function DashboardView({ payload, user }: Props) {
             {data.shop.pending || data.newLeads
               ? `Tenés ${[
                   data.shop.pending
-                    ? plural(data.shop.pending, 'presupuesto nuevo', 'presupuestos nuevos')
+                    ? plural(data.shop.pending, 'pedido nuevo', 'pedidos nuevos')
                     : null,
                   data.newLeads
                     ? plural(data.newLeads, 'consulta nueva', 'consultas nuevas')
@@ -155,13 +169,13 @@ export async function DashboardView({ payload, user }: Props) {
                 ]
                   .filter(Boolean)
                   .join(' y ')} para atender.`
-              : 'No hay presupuestos ni consultas pendientes. ¡Todo al día!'}
+              : 'No hay pedidos ni consultas pendientes. ¡Todo al día!'}
           </p>
         </div>
         <div className="pd-hero__actions">
           {data.shop.pending > 0 && (
             <Link href={pendingOrdersHref} className="pd-btn pd-btn--primary">
-              Ver presupuestos nuevos
+              Ver pedidos nuevos
             </Link>
           )}
           {data.newLeads > 0 && (
@@ -201,35 +215,35 @@ export async function DashboardView({ payload, user }: Props) {
         </div>
       </section>
 
-      {/* Presupuesto online */}
+      {/* Tienda online */}
       <section className="pd-card" aria-labelledby="pd-shop-title">
         <header className="pd-card__head">
           <h2 id="pd-shop-title" className="pd-h2">
-            Presupuesto online
+            Tienda online
           </h2>
           <Link href={ordersHref} className="pd-link">
-            Ver todos los presupuestos
+            Ver todos los pedidos
           </Link>
         </header>
         <dl className="pd-stats pd-stats--shop">
           <div>
-            <dt>Nuevos por contactar</dt>
+            <dt>Pedidos por atender</dt>
             <dd>{data.shop.pending}</dd>
           </div>
           <div>
-            <dt>Presupuestos (30 días)</dt>
+            <dt>Pedidos (30 días)</dt>
             <dd>{data.shop.orders30}</dd>
-          </div>
-          <div>
-            <dt>Presupuestado (30 días)</dt>
-            <dd className="pd-stats__money">
-              {data.shop.quoted30 ? formatARS(data.shop.quoted30) : '—'}
-            </dd>
           </div>
           <div>
             <dt>Vendido (30 días)</dt>
             <dd className="pd-stats__money">
-              {data.shop.won30 ? formatARS(data.shop.won30) : '—'}
+              {data.shop.sales30 ? formatARS(data.shop.sales30) : '—'}
+            </dd>
+          </div>
+          <div>
+            <dt>Cobrado (30 días)</dt>
+            <dd className="pd-stats__money">
+              {data.shop.paid30 ? formatARS(data.shop.paid30) : '—'}
             </dd>
           </div>
         </dl>
@@ -238,8 +252,8 @@ export async function DashboardView({ payload, user }: Props) {
             <ShoppingCart aria-hidden="true" size={28} strokeWidth={1.5} />
             <p>
               {data.shop.products
-                ? 'Todavía no hay presupuestos. Cuando alguien pida uno en la web, lo vas a ver acá.'
-                : 'Para empezar, abrí un producto y activá "Ofrecer en el presupuesto online".'}
+                ? 'Todavía no hay pedidos. Cuando alguien compre en la tienda, lo vas a ver acá.'
+                : 'Para empezar, abrí un producto y activá "Vender en la tienda online".'}
             </p>
           </div>
         ) : (
@@ -256,13 +270,13 @@ export async function DashboardView({ payload, user }: Props) {
                       <span className="pd-tag pd-tag--quotation">{order.orderNumber}</span>
                     </span>
                     <span className="pd-lead__meta">
-                      {formatARS(order.total ?? 0)} · {order.customer?.phone}
-                      {order.customer?.city ? ` · ${order.customer.city}` : ''}
+                      {formatARS(order.total ?? 0)} · {paymentMethodLabel(order.paymentMethod)} ·{' '}
+                      {paymentStatusLabel(order.paymentStatus)}
                     </span>
                   </span>
                   <span className="pd-lead__side">
                     <span className={`pd-status pd-status--order-${order.status}`}>
-                      {quoteStatusLabel(order.status)}
+                      {orderStatusLabel(order.status)}
                     </span>
                     <time dateTime={order.createdAt}>{timeAgo(order.createdAt, now)}</time>
                   </span>

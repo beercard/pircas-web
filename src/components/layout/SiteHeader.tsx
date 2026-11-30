@@ -1,24 +1,28 @@
-import { getHeader, getShopSettings, getSiteSettings } from '@/lib/data/globals'
+import { getProductCategories, getProducts } from '@/lib/data/catalog'
+import { getHeader, getSiteSettings } from '@/lib/data/globals'
 import type { CmsLink } from '@/lib/links'
-import { ROUTES } from '@/lib/routes'
 import { mediaSrc } from '@/lib/media'
+import { ROUTES } from '@/lib/routes'
+import { storeCategoryTree } from '@/lib/shop/catalog'
+import { getShopConfig, toShopProduct } from '@/lib/shop/config'
 import { getWhatsAppConfig } from '@/lib/whatsapp'
 
 import { HeaderClient } from './HeaderClient'
 import { resolveNavigation, toSimple, type NavItem } from './nav-types'
 
-/** Header del sitio: los datos vienen del CMS (Menú + Datos del negocio). */
+/** Header del sitio: menú y datos del CMS; categorías y carrito de la tienda. */
 export async function SiteHeader() {
-  const [header, settings, shop] = await Promise.all([
+  const [header, settings, shop, categories, products] = await Promise.all([
     getHeader(),
     getSiteSettings(),
-    getShopSettings(),
+    getShopConfig(),
+    getProductCategories(),
+    getProducts({ shop: true, limit: 300 }),
   ])
-  const shopOpen = shop?.enabled !== false
   const whatsapp = getWhatsAppConfig(settings)
   const cta = toSimple(header.cta as CmsLink, whatsapp) ?? {
-    href: ROUTES.quote,
-    label: 'Solicitar presupuesto',
+    href: ROUTES.contact,
+    label: 'Contacto',
     external: false,
     newTab: false,
   }
@@ -30,29 +34,33 @@ export async function SiteHeader() {
           height: settings.logo.height ?? 60,
         }
       : null
+  const tree = shop.enabled
+    ? storeCategoryTree(
+        categories,
+        products.flatMap((p) => toShopProduct(p, shop) ?? []),
+      )
+    : []
 
   return (
     <HeaderClient
-      nav={withShop(resolveNavigation(header, whatsapp), shopOpen)}
+      nav={shopNav(resolveNavigation(header, whatsapp), shop.enabled)}
       cta={cta}
       brandName={settings.brandName}
       logo={logo}
-      shop={shopOpen}
-      announcement={shopOpen ? shop?.announcement : null}
+      shop={shop.enabled ? { categories: tree, shipping: shop.shipping } : null}
+      announcement={shop.enabled ? shop.announcement : null}
     />
   )
 }
 
-/** La tienda va al lado de Productos (el resto del menú se gestiona por código en el seed). */
-function withShop(nav: NavItem[], open: boolean): NavItem[] {
-  if (!open || nav.some((i) => i.href === ROUTES.shop)) return nav
-  const item: NavItem = {
-    href: ROUTES.shop,
-    label: 'Tienda',
-    external: false,
-    newTab: false,
-    mega: null,
-  }
-  const at = nav.findIndex((i) => i.href === ROUTES.products)
-  return at >= 0 ? [...nav.slice(0, at + 1), item, ...nav.slice(at + 1)] : [item, ...nav]
+/** Con la tienda abierta, "Productos" es la tienda (un solo catálogo). */
+function shopNav(nav: NavItem[], open: boolean): NavItem[] {
+  if (!open) return nav
+  const rest = nav.filter(
+    (i) => i.href !== ROUTES.products && i.href !== ROUTES.shop && i.href !== ROUTES.quote,
+  )
+  return [
+    { href: ROUTES.shop, label: 'Tienda', external: false, newTab: false, mega: null },
+    ...rest,
+  ]
 }

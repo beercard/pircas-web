@@ -1,5 +1,6 @@
 import type { Media, Product, SeoDefault, SiteSetting } from '@/payload-types'
 import { absoluteUrl, getSiteUrl } from '@/lib/routes'
+import { selectionPrice, type ShopProduct } from '@/lib/shop/selection'
 
 /** Generadores de datos estructurados (schema.org) a partir de datos del CMS. */
 
@@ -81,8 +82,37 @@ export function breadcrumbJsonLd(items: Crumb[]): Json {
 }
 
 /** Producto sin precio (se cotiza a medida): no se declara `offers` para no generar datos falsos. */
-export function productJsonLd(product: Product, path: string, brandName: string): Json {
-  // Sin "offers": los precios no se publican (se informan en el presupuesto).
+/** Oferta con el precio de lista que se ve en la ficha (rango si cambia por medida). */
+function productOffer(shop: ShopProduct, path: string): Json {
+  const prices = shop.variants?.length
+    ? shop.variants.map((v) => selectionPrice(shop, v, []).list)
+    : [shop.price.list]
+  const common = {
+    priceCurrency: 'ARS',
+    availability: `https://schema.org/${shop.availability === 'out_of_stock' ? 'OutOfStock' : shop.availability === 'made_to_order' ? 'MadeToOrder' : 'InStock'}`,
+    itemCondition: 'https://schema.org/NewCondition',
+    seller: { '@id': `${getSiteUrl()}/#organization` },
+    url: absoluteUrl(path),
+  }
+  const low = Math.min(...prices)
+  const high = Math.max(...prices)
+  return low === high
+    ? { '@type': 'Offer', price: low, ...common }
+    : {
+        '@type': 'AggregateOffer',
+        lowPrice: low,
+        highPrice: high,
+        offerCount: prices.length,
+        ...common,
+      }
+}
+
+export function productJsonLd(
+  product: Product,
+  path: string,
+  brandName: string,
+  shop: ShopProduct | null = null,
+): Json {
   const images = [img(product.featuredImage), ...(product.gallery ?? []).map((g) => img(g))].filter(
     Boolean,
   )
@@ -98,6 +128,7 @@ export function productJsonLd(product: Product, path: string, brandName: string)
     brand: { '@type': 'Brand', name: brandName },
     manufacturer: { '@id': `${getSiteUrl()}/#organization` },
     sku: product.shop?.sku || undefined,
+    offers: shop ? productOffer(shop, path) : undefined,
     additionalProperty: product.technicalSpecifications?.length
       ? product.technicalSpecifications.map((s) => ({
           '@type': 'PropertyValue',

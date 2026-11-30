@@ -76,6 +76,8 @@ export interface Config {
     media: Media;
     leads: Lead;
     orders: Order;
+    promotions: Promotion;
+    coupons: Coupon;
     users: User;
     redirects: Redirect;
     'payload-kv': PayloadKv;
@@ -94,6 +96,8 @@ export interface Config {
     media: MediaSelect<false> | MediaSelect<true>;
     leads: LeadsSelect<false> | LeadsSelect<true>;
     orders: OrdersSelect<false> | OrdersSelect<true>;
+    promotions: PromotionsSelect<false> | PromotionsSelect<true>;
+    coupons: CouponsSelect<false> | CouponsSelect<true>;
     users: UsersSelect<false> | UsersSelect<true>;
     redirects: RedirectsSelect<false> | RedirectsSelect<true>;
     'payload-kv': PayloadKvSelect<false> | PayloadKvSelect<true>;
@@ -199,9 +203,13 @@ export interface Product {
   shop?: {
     enabled?: boolean | null;
     /**
-     * Sin IVA. Para productos de una sola medida. Si cargás "Medidas y precios" abajo, este precio no se usa.
+     * Para productos de una sola medida. Si cargás "Medidas y precios" abajo, este precio no se usa.
      */
     price?: number | null;
+    /**
+     * Opcional. Se muestra el precio anterior tachado y el % OFF.
+     */
+    salePrice?: number | null;
     /**
      * Opcional. Tu código interno.
      */
@@ -215,13 +223,13 @@ export interface Product {
      */
     colors?: ('blanco' | 'negro')[] | null;
     /**
-     * Una fila por cada combinación que tiene precio propio: medida, color (si cambia el precio) y opción (por ejemplo "Reja 3/8" o "Con postigo"). Precios sin IVA: el IVA se suma en el presupuesto. El cliente elige la medida en la ficha del producto.
+     * Una fila por cada combinación que tiene precio propio: medida, color (si cambia el precio) y opción (por ejemplo "Reja 3/8" o "Con postigo"). Precios sin IVA (la tienda los muestra finales). El cliente elige la medida en la ficha del producto.
      */
     variants?:
       | {
           measure: string;
           /**
-           * Vacío = cualquiera.
+           * Vacío = todos.
            */
           color?: ('blanco' | 'negro') | null;
           /**
@@ -229,6 +237,8 @@ export interface Product {
            */
           option?: string | null;
           price: number;
+          salePrice?: number | null;
+          soldOut?: boolean | null;
           id?: string | null;
         }[]
       | null;
@@ -250,7 +260,7 @@ export interface Product {
         }[]
       | null;
     /**
-     * Para ventanas: celosía, mosquitero y reja. El cliente los suma si quiere; el precio se agrega al presupuesto.
+     * Para ventanas: celosía, mosquitero y reja. El cliente los suma si quiere; el precio se agrega al del producto.
      */
     accessories?:
       | {
@@ -267,6 +277,14 @@ export interface Product {
      * Vacío = las generales.
      */
     installments?: number | null;
+    /**
+     * "Sin stock" deja el producto a la vista pero no se puede comprar.
+     */
+    availability?: ('available' | 'in_stock' | 'made_to_order' | 'out_of_stock') | null;
+    /**
+     * Vacío = el general de la tienda.
+     */
+    deliveryTime?: string | null;
   };
   audience?: string | null;
   /**
@@ -1996,14 +2014,29 @@ export interface Lead {
   createdAt: string;
 }
 /**
- * Presupuestos pedidos desde la web. Escribile al cliente por WhatsApp y cambiá el estado según cómo avance.
+ * Ventas de la tienda online. Cambiá el estado a medida que avanza: el cliente recibe un email y ve el seguimiento en su enlace.
  *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "orders".
  */
 export interface Order {
   id: number;
-  status: 'pending' | 'contacted' | 'won' | 'lost';
+  status:
+    | 'pending'
+    | 'confirmed'
+    | 'preparing'
+    | 'ready'
+    | 'shipped'
+    | 'delivered'
+    | 'cancelled'
+    | 'contacted'
+    | 'won'
+    | 'lost';
+  paymentStatus: 'pending' | 'paid' | 'rejected' | 'refunded';
+  /**
+   * Se incluye en el email del cambio de estado y queda en el historial (después se vacía). Ej: "Podés pasar a retirar de 8 a 12 h".
+   */
+  statusNote?: string | null;
   items?:
     | {
         name: string;
@@ -2013,25 +2046,42 @@ export interface Order {
         subtotal: number;
         product?: (number | null) | Product;
         sku?: string | null;
+        listPrice?: number | null;
         id?: string | null;
       }[]
     | null;
+  listTotal?: number | null;
+  discount?: number | null;
+  promoDiscount?: number | null;
+  couponDiscount?: number | null;
   /**
-   * Los precios de este presupuesto ya incluyen este IVA.
+   * Editable si el envío era "a coordinar".
    */
-  vatPercent?: number | null;
+  shippingCost?: number | null;
   total?: number | null;
-  transferTotal?: number | null;
-  installments?: number | null;
-  installmentAmount?: number | null;
+  vatPercent?: number | null;
   customerName: string;
   customer?: {
+    email?: string | null;
     phone?: string | null;
     city?: string | null;
+    document?: string | null;
   };
   notes?: string | null;
+  shipping?: {
+    label?: string | null;
+    type?: ('pickup' | 'delivery') | null;
+    quoteLater?: boolean | null;
+    address?: string | null;
+    city?: string | null;
+    province?: string | null;
+    zip?: string | null;
+    carrier?: string | null;
+    trackingCode?: string | null;
+    trackingUrl?: string | null;
+  };
   /**
-   * Solo las ve el equipo. Ej: "Le mandé fotos, vuelve a escribir el lunes".
+   * Solo las ve el equipo.
    */
   internalNotes?: string | null;
   timeline?:
@@ -2043,12 +2093,99 @@ export interface Order {
       }[]
     | null;
   orderNumber: string;
-  /**
-   * Se marca si la web se lo envió al cliente automáticamente (API de WhatsApp).
-   */
-  whatsappSent?: boolean | null;
+  kind: 'order' | 'quote';
+  paymentMethod?: ('transfer' | 'mercadopago' | 'cash') | null;
+  paymentReference?: string | null;
+  promoLabel?: string | null;
+  couponCode?: string | null;
+  installments?: number | null;
+  installmentAmount?: number | null;
   source?: string | null;
+  transferTotal?: number | null;
+  whatsappSent?: boolean | null;
   accessToken: string;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * Se aplican solas en la tienda, sin código. Si a un producto le tocan varias, vale la de mayor prioridad (no se acumulan entre sí).
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "promotions".
+ */
+export interface Promotion {
+  id: number;
+  name: string;
+  type: 'percent' | 'nxm' | 'second';
+  /**
+   * En "Segunda unidad", es el descuento de la segunda (ej: 50 = la segunda a mitad de precio).
+   */
+  percent?: number | null;
+  /**
+   * 2x1 = lleva 2. 3x2 = lleva 3. 3x1 = lleva 3.
+   */
+  take?: number | null;
+  /**
+   * 2x1 = paga 1. 3x2 = paga 2. 3x1 = paga 1.
+   */
+  pay?: number | null;
+  /**
+   * Activado: suman unidades de cualquier producto de la promo (se bonifica la más barata). Desactivado: tienen que ser del mismo producto.
+   */
+  mix?: boolean | null;
+  scope: 'all' | 'categories' | 'lines' | 'products';
+  /**
+   * Una categoría principal incluye sus subcategorías.
+   */
+  categories?: (number | ProductCategory)[] | null;
+  lines?: (number | ProductLine)[] | null;
+  products?: (number | Product)[] | null;
+  enabled?: boolean | null;
+  /**
+   * Vacío = ya.
+   */
+  startsAt?: string | null;
+  /**
+   * Vacío = sin vencimiento.
+   */
+  endsAt?: string | null;
+  /**
+   * Se ve sobre la foto. Vacío = automático ("2x1", "20% OFF"…).
+   */
+  label?: string | null;
+  /**
+   * La más alta gana.
+   */
+  priority?: number | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * El cliente lo escribe en el checkout. Se suma a las promociones vigentes.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "coupons".
+ */
+export interface Coupon {
+  id: number;
+  code: string;
+  type: 'percent' | 'fixed' | 'shipping';
+  /**
+   * Porcentaje o pesos, según el beneficio.
+   */
+  value?: number | null;
+  /**
+   * Vacío = sin mínimo.
+   */
+  minTotal?: number | null;
+  /**
+   * Vacío = sin límite.
+   */
+  usageLimit?: number | null;
+  used?: number | null;
+  enabled?: boolean | null;
+  startsAt?: string | null;
+  endsAt?: string | null;
   updatedAt: string;
   createdAt: string;
 }
@@ -2187,6 +2324,14 @@ export interface PayloadLockedDocument {
         value: number | Order;
       } | null)
     | ({
+        relationTo: 'promotions';
+        value: number | Promotion;
+      } | null)
+    | ({
+        relationTo: 'coupons';
+        value: number | Coupon;
+      } | null)
+    | ({
         relationTo: 'users';
         value: number | User;
       } | null)
@@ -2251,6 +2396,7 @@ export interface ProductsSelect<T extends boolean = true> {
     | {
         enabled?: T;
         price?: T;
+        salePrice?: T;
         sku?: T;
         measure?: T;
         colors?: T;
@@ -2261,6 +2407,8 @@ export interface ProductsSelect<T extends boolean = true> {
               color?: T;
               option?: T;
               price?: T;
+              salePrice?: T;
+              soldOut?: T;
               id?: T;
             };
         optionLabel?: T;
@@ -2280,6 +2428,8 @@ export interface ProductsSelect<T extends boolean = true> {
             };
         transferDiscount?: T;
         installments?: T;
+        availability?: T;
+        deliveryTime?: T;
       };
   audience?: T;
   facts?:
@@ -3360,6 +3510,8 @@ export interface LeadsSelect<T extends boolean = true> {
  */
 export interface OrdersSelect<T extends boolean = true> {
   status?: T;
+  paymentStatus?: T;
+  statusNote?: T;
   items?:
     | T
     | {
@@ -3370,21 +3522,40 @@ export interface OrdersSelect<T extends boolean = true> {
         subtotal?: T;
         product?: T;
         sku?: T;
+        listPrice?: T;
         id?: T;
       };
-  vatPercent?: T;
+  listTotal?: T;
+  discount?: T;
+  promoDiscount?: T;
+  couponDiscount?: T;
+  shippingCost?: T;
   total?: T;
-  transferTotal?: T;
-  installments?: T;
-  installmentAmount?: T;
+  vatPercent?: T;
   customerName?: T;
   customer?:
     | T
     | {
+        email?: T;
         phone?: T;
         city?: T;
+        document?: T;
       };
   notes?: T;
+  shipping?:
+    | T
+    | {
+        label?: T;
+        type?: T;
+        quoteLater?: T;
+        address?: T;
+        city?: T;
+        province?: T;
+        zip?: T;
+        carrier?: T;
+        trackingCode?: T;
+        trackingUrl?: T;
+      };
   internalNotes?: T;
   timeline?:
     | T
@@ -3395,9 +3566,57 @@ export interface OrdersSelect<T extends boolean = true> {
         id?: T;
       };
   orderNumber?: T;
-  whatsappSent?: T;
+  kind?: T;
+  paymentMethod?: T;
+  paymentReference?: T;
+  promoLabel?: T;
+  couponCode?: T;
+  installments?: T;
+  installmentAmount?: T;
   source?: T;
+  transferTotal?: T;
+  whatsappSent?: T;
   accessToken?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "promotions_select".
+ */
+export interface PromotionsSelect<T extends boolean = true> {
+  name?: T;
+  type?: T;
+  percent?: T;
+  take?: T;
+  pay?: T;
+  mix?: T;
+  scope?: T;
+  categories?: T;
+  lines?: T;
+  products?: T;
+  enabled?: T;
+  startsAt?: T;
+  endsAt?: T;
+  label?: T;
+  priority?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "coupons_select".
+ */
+export interface CouponsSelect<T extends boolean = true> {
+  code?: T;
+  type?: T;
+  value?: T;
+  minTotal?: T;
+  usageLimit?: T;
+  used?: T;
+  enabled?: T;
+  startsAt?: T;
+  endsAt?: T;
   updatedAt?: T;
   createdAt?: T;
 }
@@ -4211,7 +4430,7 @@ export interface FormsSetting {
   createdAt?: string | null;
 }
 /**
- * Cómo se calcula el presupuesto automático de la web. El precio de cada producto (y de sus accesorios) se carga en el producto, en "Presupuesto online". Los precios no se muestran en la web: el cliente los ve en su presupuesto.
+ * Descuentos, cuotas, medios de pago, envíos y avisos de la tienda. Los precios se cargan en cada producto o en "Actualizar precios".
  *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "shop-settings".
@@ -4219,18 +4438,19 @@ export interface FormsSetting {
 export interface ShopSetting {
   id: number;
   /**
-   * Si lo desactivás, se oculta la tienda y no se pueden pedir presupuestos (el catálogo sigue visible).
+   * Si la desactivás, se oculta la tienda y no se puede comprar.
    */
   enabled?: boolean | null;
   /**
-   * Franja sobre la tienda. Vacío = no se muestra.
+   * Franja arriba de todo el sitio. Vacío = no se muestra.
    */
   announcement?: string | null;
   transferDiscount?: number | null;
   installments?: number | null;
+  deliveryTime?: string | null;
   validityDays?: number | null;
   /**
-   * Los precios de los productos se cargan sin IVA; el presupuesto los muestra con el IVA incluido. Poné 0 si cargás los precios finales.
+   * Los precios de los productos se cargan sin IVA; la tienda los muestra con el IVA incluido. Poné 0 si cargás los precios finales.
    */
   vatPercent?: number | null;
   thanksMessage?: string | null;
@@ -4243,6 +4463,38 @@ export interface ShopSetting {
     add?: string | null;
     now?: string | null;
   };
+  transfer?: {
+    enabled?: boolean | null;
+    holder?: string | null;
+    bank?: string | null;
+    cbu?: string | null;
+    alias?: string | null;
+    cuit?: string | null;
+    instructions?: string | null;
+  };
+  mercadopago?: {
+    /**
+     * Con la cuenta conectada (la configura quien administra el sitio) el cliente paga online al terminar la compra. Sin conectar, el pedido queda registrado y le enviás el link de pago.
+     */
+    enabled?: boolean | null;
+  };
+  cash?: {
+    enabled?: boolean | null;
+  };
+  /**
+   * El cliente elige una al comprar. La primera es la predeterminada.
+   */
+  shippingMethods?:
+    | {
+        label: string;
+        type: 'pickup' | 'delivery';
+        description?: string | null;
+        quoteLater?: boolean | null;
+        price?: number | null;
+        freeFrom?: number | null;
+        id?: string | null;
+      }[]
+    | null;
   /**
    * Si queda vacío se usan los destinatarios de las consultas (Formularios y cotizador).
    */
@@ -4814,6 +5066,7 @@ export interface ShopSettingsSelect<T extends boolean = true> {
   announcement?: T;
   transferDiscount?: T;
   installments?: T;
+  deliveryTime?: T;
   validityDays?: T;
   vatPercent?: T;
   thanksMessage?: T;
@@ -4824,6 +5077,38 @@ export interface ShopSettingsSelect<T extends boolean = true> {
         choose?: T;
         add?: T;
         now?: T;
+      };
+  transfer?:
+    | T
+    | {
+        enabled?: T;
+        holder?: T;
+        bank?: T;
+        cbu?: T;
+        alias?: T;
+        cuit?: T;
+        instructions?: T;
+      };
+  mercadopago?:
+    | T
+    | {
+        enabled?: T;
+      };
+  cash?:
+    | T
+    | {
+        enabled?: T;
+      };
+  shippingMethods?:
+    | T
+    | {
+        label?: T;
+        type?: T;
+        description?: T;
+        quoteLater?: T;
+        price?: T;
+        freeFrom?: T;
+        id?: T;
       };
   notificationEmails?:
     | T

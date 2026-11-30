@@ -2,7 +2,6 @@ import { expect, test, type Page } from '@playwright/test'
 
 const PAGES = [
   { path: '/', h1: /Aberturas de aluminio/ },
-  { path: '/productos', h1: /Todo lo que fabricamos/ },
   { path: '/productos/ventana-corrediza', h1: /Ventana corrediza/ },
   { path: '/lineas', h1: /Nuestras líneas/ },
   { path: '/lineas/herrero-economica', h1: /Herrero Económica/ },
@@ -13,7 +12,6 @@ const PAGES = [
   { path: '/proyectos/casa-cr-ventanal-dvh', h1: /Casa CR/ },
   { path: '/nosotros', h1: /Hacemos aberturas/ },
   { path: '/contacto', h1: /Escribinos/ },
-  { path: '/cotizador', h1: /Cotizá tu proyecto/ },
   { path: '/para-tu-casa', h1: /Aberturas para tu casa/ },
   { path: '/obras-y-profesionales', h1: /Aberturas para obras/ },
 ]

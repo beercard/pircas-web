@@ -15,10 +15,14 @@ export const ROUTES = {
   contact: '/contacto',
   thanks: '/gracias',
   shop: '/tienda',
-  /** Lista del presupuesto + formulario (reemplaza al carrito y al checkout). */
-  quoteList: '/presupuesto',
-  /** Presupuesto calculado: /presupuesto/P261110-1234?t=token */
-  quoteResult: '/presupuesto',
+  // Rutas propias a propósito: los navegadores pueden tener guardada la redirección permanente
+  // vieja /carrito -> /presupuesto; reusar /carrito dejaría a esas personas en un bucle.
+  cart: '/mi-carrito',
+  checkout: '/finalizar-compra',
+  order: '/compra',
+  tracking: '/mi-pedido',
+  /** Presupuestos pedidos antes de la tienda: sus enlaces siguen funcionando. */
+  oldQuote: '/presupuesto',
 } as const
 
 export type RoutableCollection =
@@ -42,6 +46,10 @@ export const RESERVED_PAGE_SLUGS = [
   'pedido',
   'seguimiento',
   'presupuesto',
+  'mi-carrito',
+  'finalizar-compra',
+  'compra',
+  'mi-pedido',
   'sitemap.xml',
   'robots.txt',
 ] as const
@@ -57,7 +65,7 @@ export function pathFor(collection: RoutableCollection, slug?: string | null): s
     case 'product-lines':
       return `${ROUTES.lines}/${s}`
     case 'product-categories':
-      return `${ROUTES.products}?categoria=${s}`
+      return `${ROUTES.shop}?categoria=${s}`
     case 'projects':
       return `${ROUTES.projects}/${s}`
     case 'project-categories':

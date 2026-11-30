@@ -12,6 +12,7 @@ import * as migration_20261112_221933_marca_de_agua from './20261112_221933_marc
 import * as migration_20261112_231345_proporcion_foto from './20261112_231345_proporcion_foto';
 import * as migration_20261118_022540_sucursales from './20261118_022540_sucursales';
 import * as migration_20261118_135430_botones_tienda from './20261118_135430_botones_tienda';
+import * as migration_20261130_213422_ecommerce from './20261130_213422_ecommerce';
 
 export const migrations = [
   {
@@ -82,6 +83,11 @@ export const migrations = [
   {
     up: migration_20261118_135430_botones_tienda.up,
     down: migration_20261118_135430_botones_tienda.down,
-    name: '20261118_135430_botones_tienda'
+    name: '20261118_135430_botones_tienda',
+  },
+  {
+    up: migration_20261130_213422_ecommerce.up,
+    down: migration_20261130_213422_ecommerce.down,
+    name: '20261130_213422_ecommerce'
   },
 ];

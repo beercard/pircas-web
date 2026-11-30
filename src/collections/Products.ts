@@ -8,6 +8,19 @@ import { featuredField, orderField, slug } from '@/fields/slug'
 import { revalidateCollectionHooks } from '@/hooks/revalidate'
 import { watermarkMedia } from '@/lib/media/watermark'
 import { previewPathFor } from '@/lib/preview'
+import { bulkPricesEndpoint } from '@/lib/shop/bulk-prices'
+import { AVAILABILITY } from '@/lib/shop/options'
+
+/** El precio promocional tiene que ser menor que el normal. */
+const menorQuePrecio = (
+  value: number | null | undefined,
+  { siblingData }: { siblingData: unknown },
+) => {
+  const price = (siblingData as { price?: number | null } | undefined)?.price
+  return typeof value !== 'number' || value === 0 || typeof price !== 'number' || value < price
+    ? true
+    : 'El precio promocional tiene que ser menor que el precio.'
+}
 
 export const Products: CollectionConfig<'products'> = {
   slug: 'products',
@@ -15,8 +28,16 @@ export const Products: CollectionConfig<'products'> = {
   admin: {
     group: 'Catálogo',
     useAsTitle: 'name',
-    defaultColumns: ['featuredImage', 'name', 'category', 'line', '_status'],
-    listSearchableFields: ['name', 'slug', 'shortDescription'],
+    defaultColumns: [
+      'featuredImage',
+      'name',
+      'shop.price',
+      'category',
+      'shop.availability',
+      '_status',
+    ],
+    listSearchableFields: ['name', 'slug', 'shortDescription', 'shop.sku'],
+    pagination: { defaultLimit: 50 },
     description: 'Ventanas, puertas, mamparas, vidrios, rejas y complementos.',
     livePreview: { url: ({ data }) => previewPathFor('products', data?.slug as string) },
     preview: (doc) => previewPathFor('products', doc?.slug as string),
@@ -40,6 +61,7 @@ export const Products: CollectionConfig<'products'> = {
     update: authenticated,
     delete: authenticated,
   },
+  endpoints: [bulkPricesEndpoint],
   fields: [
     // Pestañas a la vista (sin secciones plegadas): lo que más se edita va primero.
     {
@@ -94,18 +116,18 @@ export const Products: CollectionConfig<'products'> = {
           ],
         },
         {
-          label: 'Medidas y precios',
+          label: 'Precios y medidas',
           description:
-            'Activá "Ofrecer en el presupuesto online" para que el producto aparezca en la Tienda. El precio NO se muestra en la web: el cliente lo ve en el presupuesto que recibe al dejar su WhatsApp.',
+            'Precio, oferta, medidas, colores y accesorios. Cargá los precios sin IVA: la tienda los muestra finales. Para promos (2x1, 3x2, % de descuento) usá "Promociones" en el menú.',
           fields: [
             {
               name: 'shop',
-              label: false,
+              label: 'Tienda',
               type: 'group',
               fields: [
                 {
                   name: 'enabled',
-                  label: 'Ofrecer en el presupuesto online',
+                  label: 'Vender en la tienda online',
                   type: 'checkbox',
                   defaultValue: false,
                   index: true,
@@ -116,14 +138,15 @@ export const Products: CollectionConfig<'products'> = {
                   fields: [
                     {
                       name: 'price',
-                      label: 'Precio de lista (ARS, oculto)',
+                      label: 'Precio de lista (ARS, sin IVA)',
                       type: 'number',
                       min: 0,
                       index: true,
                       admin: {
-                        width: '50%',
+                        width: '34%',
                         description:
-                          'Sin IVA. Para productos de una sola medida. Si cargás "Medidas y precios" abajo, este precio no se usa.',
+                          'Para productos de una sola medida. Si cargás "Medidas y precios" abajo, este precio no se usa.',
+                        components: { Cell: '@/components/admin/PriceCell#PriceCell' },
                       },
                       validate: (
                         value: number | null | undefined,
@@ -138,10 +161,21 @@ export const Products: CollectionConfig<'products'> = {
                           : 'Ingresá el precio, o cargá las medidas con su precio.',
                     },
                     {
+                      name: 'salePrice',
+                      label: 'Precio promocional (sin IVA)',
+                      type: 'number',
+                      min: 0,
+                      admin: {
+                        width: '33%',
+                        description: 'Opcional. Se muestra el precio anterior tachado y el % OFF.',
+                      },
+                      validate: menorQuePrecio,
+                    },
+                    {
                       name: 'sku',
                       label: 'Código (SKU)',
                       type: 'text',
-                      admin: { width: '50%', description: 'Opcional. Tu código interno.' },
+                      admin: { width: '33%', description: 'Opcional. Tu código interno.' },
                     },
                   ],
                 },
@@ -151,7 +185,7 @@ export const Products: CollectionConfig<'products'> = {
                   fields: [
                     {
                       name: 'measure',
-                      label: 'Medida estándar',
+                      label: 'Medida',
                       type: 'text',
                       admin: {
                         width: '50%',
@@ -183,7 +217,7 @@ export const Products: CollectionConfig<'products'> = {
                     condition: (_, s) => Boolean(s?.enabled),
                     initCollapsed: false,
                     description:
-                      'Una fila por cada combinación que tiene precio propio: medida, color (si cambia el precio) y opción (por ejemplo "Reja 3/8" o "Con postigo"). Precios sin IVA: el IVA se suma en el presupuesto. El cliente elige la medida en la ficha del producto.',
+                      'Una fila por cada combinación que tiene precio propio: medida, color (si cambia el precio) y opción (por ejemplo "Reja 3/8" o "Con postigo"). Precios sin IVA (la tienda los muestra finales). El cliente elige la medida en la ficha del producto.',
                   },
                   fields: [
                     {
@@ -194,7 +228,7 @@ export const Products: CollectionConfig<'products'> = {
                           label: 'Medida',
                           type: 'text',
                           required: true,
-                          admin: { width: '30%', placeholder: 'Ej: 1,20 × 1,10 m' },
+                          admin: { width: '22%', placeholder: 'Ej: 1,20 × 1,10 m' },
                         },
                         {
                           name: 'color',
@@ -204,21 +238,36 @@ export const Products: CollectionConfig<'products'> = {
                             { label: 'Blanco', value: 'blanco' },
                             { label: 'Negro', value: 'negro' },
                           ],
-                          admin: { width: '20%', description: 'Vacío = cualquiera.' },
+                          admin: { width: '15%', description: 'Vacío = todos.' },
                         },
                         {
                           name: 'option',
                           label: 'Opción',
                           type: 'text',
-                          admin: { width: '25%', description: 'Vacío = sin opciones.' },
+                          admin: { width: '20%', description: 'Vacío = sin opciones.' },
                         },
                         {
                           name: 'price',
-                          label: 'Precio (ARS, sin IVA)',
+                          label: 'Precio (sin IVA)',
                           type: 'number',
                           required: true,
                           min: 1,
-                          admin: { width: '25%' },
+                          admin: { width: '16%' },
+                        },
+                        {
+                          name: 'salePrice',
+                          label: 'Promocional',
+                          type: 'number',
+                          min: 0,
+                          admin: { width: '15%' },
+                          validate: menorQuePrecio,
+                        },
+                        {
+                          name: 'soldOut',
+                          label: 'Sin stock',
+                          type: 'checkbox',
+                          defaultValue: false,
+                          admin: { width: '12%' },
                         },
                       ],
                     },
@@ -283,7 +332,7 @@ export const Products: CollectionConfig<'products'> = {
                   admin: {
                     condition: (_, s) => Boolean(s?.enabled),
                     description:
-                      'Para ventanas: celosía, mosquitero y reja. El cliente los suma si quiere; el precio se agrega al presupuesto.',
+                      'Para ventanas: celosía, mosquitero y reja. El cliente los suma si quiere; el precio se agrega al del producto.',
                   },
                   fields: [
                     {
@@ -303,7 +352,7 @@ export const Products: CollectionConfig<'products'> = {
                         },
                         {
                           name: 'price',
-                          label: 'Precio (ARS, oculto)',
+                          label: 'Precio (ARS, sin IVA)',
                           type: 'number',
                           required: true,
                           min: 0,
@@ -332,6 +381,35 @@ export const Products: CollectionConfig<'products'> = {
                       min: 1,
                       max: 24,
                       admin: { width: '50%', description: 'Vacío = las generales.' },
+                    },
+                  ],
+                },
+                {
+                  type: 'row',
+                  admin: { condition: (_, s) => Boolean(s?.enabled) },
+                  fields: [
+                    {
+                      name: 'availability',
+                      label: 'Disponibilidad',
+                      type: 'select',
+                      defaultValue: 'available',
+                      options: AVAILABILITY.map((o) => ({ ...o })),
+                      admin: {
+                        width: '50%',
+                        description:
+                          '"Sin stock" deja el producto a la vista pero no se puede comprar.',
+                      },
+                    },
+                    {
+                      name: 'deliveryTime',
+                      label: 'Plazo de entrega',
+                      type: 'text',
+                      maxLength: 60,
+                      admin: {
+                        width: '50%',
+                        placeholder: 'Ej: 10 a 15 días',
+                        description: 'Vacío = el general de la tienda.',
+                      },
                     },
                   ],
                 },
@@ -377,6 +455,8 @@ export const Products: CollectionConfig<'products'> = {
         },
         {
           label: 'Cotizador a medida',
+          // El cotizador ya no está en el sitio: se conservan los datos, sin mostrarlos.
+          admin: { condition: () => false },
           description:
             'Solo para productos que se cotizan por metro cuadrado en el cotizador a medida. Los productos de medida estándar no lo usan.',
           fields: [

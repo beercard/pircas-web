@@ -11,6 +11,7 @@ import {
   type LucideIcon,
   Package,
   Settings,
+  BadgePercent,
   ShoppingCart,
   X,
 } from 'lucide-react'
@@ -33,6 +34,7 @@ const ICONS: Record<NavIconName, LucideIcon> = {
   home: House,
   inbox: Inbox,
   cart: ShoppingCart,
+  percent: BadgePercent,
   package: Package,
   briefcase: BriefcaseBusiness,
   layout: LayoutTemplate,

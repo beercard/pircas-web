@@ -19,6 +19,8 @@ const product = (over: Partial<Product> = {}) =>
   }) as Product
 
 const shop = {
+  priceVaries: false,
+  price: { list: 37375, installments: 3 },
   measure: '0,80 × 2,00 m',
   colors: [
     { value: 'blanco', label: 'Blanco', hex: '#fff' },
@@ -39,13 +41,13 @@ describe('SEO automático', () => {
     expect(productSeoDescription(product(), null)).toMatch(/Coronda, Santa Fe/)
   })
 
-  it('producto del presupuesto online: sin precios, con medida, colores y WhatsApp', () => {
+  it('producto de la tienda: precio, medida, colores y cuotas', () => {
     const d = productSeoDescription(product({ name: 'Puerta placa' }), shop)
-    expect(d).not.toMatch(/\$/)
+    expect(d).toContain('37.375 en 3 cuotas sin interés')
     expect(d).toContain('blanco o negro')
     expect(d.length).toBeLessThanOrEqual(158)
     expect(productSeoTitle(product({ name: 'Puerta placa' }), shop)).toBe(
-      'Puerta placa: presupuesto online',
+      'Puerta placa: precio online',
     )
   })
 

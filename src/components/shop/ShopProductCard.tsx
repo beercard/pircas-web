@@ -1,15 +1,16 @@
 import Image from 'next/image'
 import Link from 'next/link'
 
-import { buttonVariants } from '@/components/ui/button-variants'
-import { cn } from '@/lib/cn'
-import type { MadeToMeasureItem } from '@/lib/shop/catalog'
 import type { ShopProduct } from '@/lib/shop/config'
 import { pathFor } from '@/lib/routes'
 
-import { QuickAddButton } from './AddToQuote'
+import { QuickAddButton } from './AddToCart'
+import { PriceBlock, ProductBadges } from './Price'
 
-/** Tarjeta de la tienda: foto, medida, colores y "Agregar al presupuesto" (sin precio). */
+/** Grilla de la tienda: 2 columnas en celular, hasta 4 en desktop. */
+export const SHOP_GRID = 'grid grid-cols-2 gap-2 sm:gap-3 md:grid-cols-3'
+
+/** Tarjeta de producto: foto, precio, cuotas, transferencia y botón de compra. */
 export function ShopProductCard({
   product,
   priority,
@@ -19,56 +20,45 @@ export function ShopProductCard({
 }) {
   const href = pathFor('products', product.slug)
   return (
-    <article className="group flex h-full flex-col border border-ink/10 bg-white transition-[border-color,box-shadow] duration-300 hover:border-ink/40 hover:shadow-float">
-      <Link
-        href={href}
-        className="relative block aspect-[4/3] overflow-hidden bg-stone"
-        tabIndex={-1}
-        aria-hidden="true"
-      >
+    <article className="group relative flex h-full flex-col border border-ink/10 bg-white transition-[border-color,box-shadow] duration-300 hover:border-ink/40 hover:shadow-float">
+      <div className="relative aspect-[4/3] overflow-hidden bg-stone">
         {product.image && (
           <Image
             src={product.image.url}
             alt=""
             fill
             priority={priority}
-            sizes="(min-width: 1280px) 300px, (min-width: 640px) 45vw, 100vw"
+            sizes="(min-width: 1280px) 300px, (min-width: 768px) 30vw, 50vw"
             className="object-cover transition-transform duration-500 group-hover:scale-[1.03]"
           />
         )}
-        {product.featured && (
-          <span className="pointer-events-none absolute top-0 left-0 p-2.5">
-            <span className="bg-ink px-2.5 py-1 text-[0.625rem] tracking-[0.16em] text-white uppercase">
-              Destacado
-            </span>
-          </span>
-        )}
-      </Link>
-      <div className="flex flex-1 flex-col gap-3 px-4 pt-4 pb-4 sm:px-5">
-        {product.category && (
-          <p className="text-[0.656rem] tracking-[0.24em] text-muted uppercase">
-            {product.category}
-          </p>
-        )}
-        <h3 className="text-[1.0625rem] leading-snug tracking-[-0.01em]">
-          <Link href={href} className="hover:text-brand">
+        <ProductBadges product={product} />
+      </div>
+      <div className="flex flex-1 flex-col gap-2 p-2.5 sm:gap-2.5 sm:p-4">
+        <h3 className="line-clamp-3 text-[0.8125rem] leading-snug font-medium sm:line-clamp-2 sm:text-base">
+          {/* Toda la tarjeta lleva a la ficha (el botón queda por encima). */}
+          <Link href={href} className="after:absolute after:inset-0 hover:text-brand">
             {product.name}
           </Link>
         </h3>
         {(product.measure || product.measureCount > 0 || product.colors.length > 0) && (
-          <p className="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-xs font-normal text-muted">
+          <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[0.6875rem] font-normal text-muted sm:text-xs">
             {product.measure && <span>{product.measure}</span>}
-            {product.measureCount > 0 && <span>{product.measureCount} medidas</span>}
+            {product.measureCount > 0 && (
+              <span>
+                {product.measureCount} {product.measureCount === 1 ? 'medida' : 'medidas'}
+              </span>
+            )}
             {product.colors.length > 0 && (
-              <span
-                className="flex items-center gap-1.5"
-                aria-label={`Colores: ${product.colors.map((c) => c.label).join(', ')}`}
-              >
+              <span className="flex items-center gap-1">
+                <span className="sr-only">
+                  Colores: {product.colors.map((c) => c.label).join(', ')}
+                </span>
                 {product.colors.map((c) => (
                   <span
                     key={c.value}
                     aria-hidden="true"
-                    className="size-3.5 rounded-full border border-ink/25"
+                    className="size-3 rounded-full border border-ink/25"
                     style={{ backgroundColor: c.hex }}
                   />
                 ))}
@@ -76,15 +66,8 @@ export function ShopProductCard({
             )}
           </p>
         )}
-        {product.accessories.length > 0 && (
-          <p className="text-xs font-normal text-muted">
-            Opcional: {product.accessories.map((a) => a.label.toLowerCase()).join(', ')}
-          </p>
-        )}
         <div className="mt-auto flex flex-col gap-2.5 pt-1">
-          <p className="text-[0.8125rem] font-normal text-muted">
-            Precio en tu presupuesto, al instante
-          </p>
+          <PriceBlock price={product.price} from={product.priceVaries} />
           <QuickAddButton product={product} />
         </div>
       </div>
@@ -92,66 +75,18 @@ export function ShopProductCard({
   )
 }
 
-/** Tarjeta de un producto a medida: acceso al cotizador. */
-export function MadeToMeasureCard({
-  product,
-  priority,
-}: {
-  product: MadeToMeasureItem
-  priority?: boolean
-}) {
-  const href = pathFor('products', product.slug)
+/** Carrusel horizontal (celular) que pasa a grilla en desktop. */
+export function ProductRow({ products }: { products: ShopProduct[] }) {
   return (
-    <article className="group flex h-full flex-col border border-ink/10 bg-white transition-[border-color,box-shadow] duration-300 hover:border-ink/40 hover:shadow-float">
-      <Link
-        href={href}
-        className="relative block aspect-[4/3] overflow-hidden bg-stone"
-        tabIndex={-1}
-        aria-hidden="true"
-      >
-        {product.image && (
-          <Image
-            src={product.image.url}
-            alt=""
-            fill
-            priority={priority}
-            sizes="(min-width: 1280px) 300px, (min-width: 640px) 45vw, 100vw"
-            className="object-cover transition-transform duration-500 group-hover:scale-[1.03]"
-          />
-        )}
-        <span className="pointer-events-none absolute top-0 left-0 p-2.5">
-          <span className="bg-ink px-2.5 py-1 text-[0.625rem] tracking-[0.16em] text-white uppercase">
-            A medida
-          </span>
-        </span>
-      </Link>
-      <div className="flex flex-1 flex-col gap-3 px-4 pt-4 pb-4 sm:px-5">
-        {product.category && (
-          <p className="text-[0.656rem] tracking-[0.24em] text-muted uppercase">
-            {product.category}
-          </p>
-        )}
-        <h3 className="text-[1.0625rem] leading-snug tracking-[-0.01em]">
-          <Link href={href} className="hover:text-brand">
-            {product.name}
-          </Link>
-        </h3>
-        <p className="text-xs font-normal text-muted">Fabricado a la medida de tu vano</p>
-        <div className="mt-auto flex flex-col gap-4 pt-1">
-          <p className="text-[0.8125rem] font-normal text-muted">
-            {product.quotable ? 'Cotizá tu medida online' : 'Te lo cotizamos sin cargo'}
-          </p>
-          <Link
-            href={product.quotable ? product.quoteHref : href}
-            className={cn(
-              buttonVariants({ variant: 'outline', size: 'sm' }),
-              'w-full justify-center',
-            )}
-          >
-            {product.quotable ? 'Cotizar a medida' : 'Consultar'}
-          </Link>
-        </div>
-      </div>
-    </article>
+    <ul className="-mx-gutter flex snap-x snap-mandatory scroll-px-[var(--spacing-gutter)] [scrollbar-width:none] gap-2 overflow-x-auto px-gutter pb-2 sm:gap-3 lg:mx-0 lg:grid lg:grid-cols-4 lg:overflow-visible lg:px-0">
+      {products.map((p) => (
+        <li
+          key={p.id}
+          className="w-[46vw] max-w-[17rem] shrink-0 snap-start lg:w-auto lg:max-w-none"
+        >
+          <ShopProductCard product={p} />
+        </li>
+      ))}
+    </ul>
   )
 }

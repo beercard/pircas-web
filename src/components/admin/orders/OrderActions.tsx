@@ -1,17 +1,22 @@
 'use client'
 
-import { useDocumentInfo } from '@payloadcms/ui'
+import { useDocumentInfo, useFormFields } from '@payloadcms/ui'
 import { Copy, ExternalLink, MessageCircle } from 'lucide-react'
 import { useEffect, useState } from 'react'
 
 type Links = { trackingUrl: string; whatsappUrl: string | null }
 
 /**
- * Acciones rápidas del presupuesto: escribirle al cliente por WhatsApp (con el detalle y el
- * enlace ya escritos), ver el presupuesto como lo ve el cliente y copiar el enlace.
+ * Acciones rápidas del pedido: avisar al cliente por WhatsApp (con el estado y el enlace de
+ * seguimiento ya escritos), abrir el seguimiento que ve el cliente y copiar el enlace.
  */
 export function OrderActions() {
   const { id } = useDocumentInfo()
+  // Se vuelve a pedir el enlace cuando cambia el estado guardado (el mensaje lo incluye).
+  const status = useFormFields(([fields]) => fields.status?.initialValue as string | undefined)
+  const payment = useFormFields(
+    ([fields]) => fields.paymentStatus?.initialValue as string | undefined,
+  )
   const [links, setLinks] = useState<Links | null>(null)
   const [copied, setCopied] = useState(false)
 
@@ -23,15 +28,15 @@ export function OrderActions() {
       .then((data: Links | null) => data && setLinks(data))
       .catch(() => {})
     return () => ctrl.abort()
-  }, [id])
+  }, [id, status, payment])
 
   if (!id || !links) return null
 
   return (
     <div className="pircas-order-actions">
       <p>
-        Escribile al cliente por WhatsApp: el mensaje ya incluye su presupuesto con precios y el
-        enlace para verlo. Después cambiá el estado según cómo avance.
+        Al guardar un cambio de estado, el cliente recibe un email. También podés avisarle por
+        WhatsApp: el mensaje ya incluye el estado y su enlace de seguimiento.
       </p>
       <div className="pircas-order-actions__row">
         {links.whatsappUrl && (
@@ -41,7 +46,7 @@ export function OrderActions() {
             rel="noopener noreferrer"
             className="pircas-order-actions__btn pircas-order-actions__btn--wa"
           >
-            <MessageCircle aria-hidden="true" size={16} /> Escribir por WhatsApp
+            <MessageCircle aria-hidden="true" size={16} /> Avisar por WhatsApp
           </a>
         )}
         <a
@@ -50,7 +55,7 @@ export function OrderActions() {
           rel="noopener noreferrer"
           className="pircas-order-actions__btn"
         >
-          <ExternalLink aria-hidden="true" size={16} /> Ver presupuesto del cliente
+          <ExternalLink aria-hidden="true" size={16} /> Ver seguimiento del cliente
         </a>
         <button
           type="button"

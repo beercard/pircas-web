@@ -6,11 +6,16 @@
  */
 
 export type NavIconName =
-  'home' | 'inbox' | 'cart' | 'package' | 'briefcase' | 'layout' | 'images' | 'settings'
+  'home' | 'inbox' | 'cart' | 'percent' | 'package' | 'briefcase' | 'layout' | 'images' | 'settings'
 
 export type NavEntity = { type: 'collections' | 'globals'; slug: string }
 
-export type NavLeaf = { label: string; entity: NavEntity }
+export type NavLeaf = {
+  label: string
+  entity: NavEntity
+  /** Pantalla propia del panel (la visibilidad la da `entity`). */
+  path?: string
+}
 
 export type NavSectionConfig = {
   key: string
@@ -36,19 +41,29 @@ export const NAV_SECTIONS: NavSectionConfig[] = [
   },
   {
     key: 'orders',
-    label: 'Presupuestos',
+    label: 'Pedidos',
     icon: 'cart',
     badge: 'newOrders',
-    items: [{ label: 'Presupuestos', entity: c('orders') }],
+    items: [{ label: 'Pedidos', entity: c('orders') }],
   },
   {
     key: 'catalog',
-    label: 'Productos y líneas',
+    label: 'Productos',
     icon: 'package',
     items: [
-      { label: 'Productos', entity: c('products') },
+      { label: 'Todos los productos', entity: c('products') },
+      { label: 'Actualizar precios', entity: c('products'), path: '/precios' },
       { label: 'Líneas', entity: c('product-lines') },
       { label: 'Categorías', entity: c('product-categories') },
+    ],
+  },
+  {
+    key: 'marketing',
+    label: 'Promociones',
+    icon: 'percent',
+    items: [
+      { label: 'Promociones', entity: c('promotions') },
+      { label: 'Cupones', entity: c('coupons') },
     ],
   },
   {
@@ -84,8 +99,8 @@ export const NAV_SECTIONS: NavSectionConfig[] = [
     icon: 'settings',
     items: [
       { label: 'Datos del negocio', entity: g('site-settings') },
-      { label: 'Presupuesto online', entity: g('shop-settings') },
-      { label: 'Formularios y cotizador', entity: g('forms-settings') },
+      { label: 'Tienda online', entity: g('shop-settings') },
+      { label: 'Formularios', entity: g('forms-settings') },
       { label: 'Asesor virtual', entity: g('advisor') },
       { label: 'Analítica', entity: g('analytics') },
       { label: 'Usuarios', entity: c('users') },

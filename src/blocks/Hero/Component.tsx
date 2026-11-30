@@ -41,9 +41,8 @@ export function HeroBlock({
           settings={settings}
           defaultBackground="dark"
           defaultSpacing="none"
-          className="-mt-header flex min-h-[min(92svh,55rem)] overflow-hidden"
+          className="flex overflow-hidden lg:min-h-[min(58svh,36rem)]"
         >
-          <span data-over-hero hidden />
           <CmsImage media={image} fill priority={isFirst} sizes="100vw" />
           <div
             aria-hidden="true"
@@ -55,15 +54,17 @@ export function HeroBlock({
               className="-right-[5%] -bottom-[10%] w-[clamp(200px,34vw,520px)] text-brand opacity-80"
             />
           )}
-          <div className="relative mx-auto flex w-full max-w-site flex-col justify-end gap-8 px-gutter pt-[11.25rem] pb-[4.5rem]">
+          <div className="relative mx-auto flex w-full max-w-site flex-col justify-end gap-5 px-gutter pt-9 pb-8 lg:gap-8 lg:pt-24 lg:pb-16">
             {crumbs && <Breadcrumbs items={crumbs} dark />}
             {eyebrow && (
-              <p className="flex items-center gap-4 text-eyebrow tracking-[0.32em] uppercase">
+              <p className="hidden items-center gap-4 text-eyebrow tracking-[0.32em] uppercase sm:flex">
                 <span aria-hidden="true" className="h-px w-11 bg-brand" />
                 {eyebrow}
               </p>
             )}
-            <Heading className="max-w-[17ch] text-display whitespace-pre-line">{title}</Heading>
+            <Heading className="max-w-[17ch] text-[1.875rem] leading-[1.08] tracking-[-0.03em] whitespace-pre-line sm:text-display">
+              {title}
+            </Heading>
             {subtitle && (
               <p className="max-w-[46ch] text-lead font-normal text-white/85">{subtitle}</p>
             )}
@@ -71,7 +72,7 @@ export function HeroBlock({
           </div>
         </Section>
         {!!highlights?.length && !settings?.hidden && (
-          <div className="bg-ink px-gutter text-white">
+          <div className="hidden bg-ink px-gutter text-white md:block">
             <ul className="mx-auto grid max-w-site grid-cols-[repeat(auto-fit,minmax(min(100%,13.75rem),1fr))]">
               {highlights.map((h) => (
                 <li

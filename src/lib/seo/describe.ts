@@ -1,6 +1,7 @@
 import type { Product, Project } from '@/payload-types'
 import { isPopulated } from '@/lib/data/populated'
 import type { ShopProduct } from '@/lib/shop/config'
+import { formatPrice } from '@/lib/shop/pricing'
 
 /**
  * Títulos y descripciones automáticos para buscadores cuando el contenido no tiene SEO
@@ -32,7 +33,7 @@ const namesMaterial = (name: string) =>
 export function productSeoTitle(product: Product, shop: ShopProduct | null): string {
   const name = product.name.trim()
   // Con la marca (" | Pircas Aberturas") el título queda en ~70 caracteres como máximo.
-  if (shop) return name.length <= 30 ? `${name}: presupuesto online` : name
+  if (shop) return name.length <= 30 ? `${name}: precio online` : name
   const material = namesMaterial(name) ? '' : ' de aluminio'
   const measure = /a medida/i.test(name) ? '' : ' a medida'
   const full = `${name}${material}${measure}`
@@ -44,7 +45,7 @@ export function productSeoDescription(product: Product, shop: ShopProduct | null
   if (shop) {
     const colors = shop.colors.map((c) => c.label.toLowerCase()).join(' o ')
     return clip(
-      `${product.name}${shop.measure ? ` (${shop.measure})` : shop.measureCount ? ` en ${shop.measureCount} medidas` : ''}${colors ? ` en ${colors}` : ''}. ${sentence(product.shortDescription)} Agregalo al presupuesto y recibí el precio en el acto por WhatsApp. ${LOCATION}.`,
+      `${product.name}${shop.measure ? ` (${shop.measure})` : shop.measureCount ? ` en ${shop.measureCount} medidas` : ''}${colors ? ` en ${colors}` : ''}. ${shop.priceVaries ? 'Desde' : 'Precio'} ${formatPrice(shop.price.list)}${shop.price.installments > 1 ? ` en ${shop.price.installments} cuotas sin interés` : ''}. Comprá online.`,
     )
   }
   return clip(

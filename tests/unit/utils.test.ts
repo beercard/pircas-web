@@ -18,7 +18,7 @@ describe('rutas', () => {
     expect(pathFor('projects', 'casa-cr')).toBe('/proyectos/casa-cr')
     expect(pathFor('pages', 'nosotros')).toBe('/nosotros')
     expect(pathFor('pages', 'home')).toBe('/')
-    expect(pathFor('product-categories', 'ventanas')).toBe('/productos?categoria=ventanas')
+    expect(pathFor('product-categories', 'ventanas')).toBe('/tienda?categoria=ventanas')
   })
 })
 

@@ -20,14 +20,28 @@ export type AnalyticsEventName =
   | 'phone_click'
   | 'map_click'
   | 'advisor_complete'
-  // Presupuesto online (tienda)
-  | 'add_to_quote'
-  | 'remove_from_quote'
-  | 'view_quote'
-  | 'begin_quote'
-  | 'generate_lead'
-  | 'quote_error'
-  | 'quote_whatsapp_click'
+  | 'checkout_error'
+
+/** Eventos de comercio electrónico (nombres estándar de GA4). */
+export type EcommerceEventName =
+  | 'view_item_list'
+  | 'view_item'
+  | 'add_to_cart'
+  | 'remove_from_cart'
+  | 'view_cart'
+  | 'begin_checkout'
+  | 'add_shipping_info'
+  | 'add_payment_info'
+  | 'purchase'
+
+export type EcommerceItem = {
+  item_id: string
+  item_name: string
+  item_category?: string
+  item_variant?: string
+  price: number
+  quantity: number
+}
 
 export type AnalyticsParams = Record<string, string | number | boolean | undefined>
 
@@ -60,13 +74,9 @@ const META_STANDARD: Partial<Record<AnalyticsEventName, string>> = {
   contact_submit: 'Contact',
   whatsapp_click: 'Contact',
   phone_click: 'Contact',
-  add_to_quote: 'AddToCart',
-  begin_quote: 'InitiateCheckout',
-  generate_lead: 'Lead',
-  quote_whatsapp_click: 'Contact',
 }
 
-const LEAD_EVENTS: AnalyticsEventName[] = ['quote_submit', 'contact_submit', 'generate_lead']
+const LEAD_EVENTS: AnalyticsEventName[] = ['quote_submit', 'contact_submit']
 
 const clean = (params: AnalyticsParams) =>
   Object.fromEntries(Object.entries(params).filter(([, v]) => v !== undefined && v !== ''))
@@ -95,4 +105,47 @@ export function track(event: AnalyticsEventName, params: AnalyticsParams = {}): 
     if (standard) window.fbq('track', standard, data)
     else window.fbq('trackCustom', event, data)
   }
+}
+
+const META_ECOMMERCE: Partial<Record<EcommerceEventName, string>> = {
+  view_item: 'ViewContent',
+  add_to_cart: 'AddToCart',
+  begin_checkout: 'InitiateCheckout',
+  add_payment_info: 'AddPaymentInfo',
+  purchase: 'Purchase',
+}
+
+/**
+ * Eventos de tienda con el detalle de productos: formato `ecommerce` de GA4 para GTM, gtag y
+ * los equivalentes de Meta (con content_ids para catálogo y remarketing).
+ */
+export function trackEcommerce(
+  event: EcommerceEventName,
+  items: EcommerceItem[],
+  params: AnalyticsParams & { value?: number } = {},
+): void {
+  if (typeof window === 'undefined') return
+  const cfg = window.__pircasAnalytics
+  if (!cfg || !items.length) return
+  const value = params.value ?? items.reduce((sum, i) => sum + i.price * i.quantity, 0)
+  const ecommerce = { currency: 'ARS', ...clean(params), value, items }
+
+  if (cfg.gtm) {
+    window.dataLayer = window.dataLayer || []
+    // Se limpia el evento anterior para que GTM no mezcle productos.
+    window.dataLayer.push({ ecommerce: null })
+    window.dataLayer.push({ event, ecommerce })
+    return
+  }
+  if (cfg.ga4 && window.gtag) window.gtag('event', event, ecommerce)
+  const standard = META_ECOMMERCE[event]
+  if (cfg.metaPixel && window.fbq && standard)
+    window.fbq('track', standard, {
+      currency: 'ARS',
+      value,
+      content_type: 'product',
+      content_ids: items.map((i) => i.item_id),
+      contents: items.map((i) => ({ id: i.item_id, quantity: i.quantity, item_price: i.price })),
+      num_items: items.reduce((n, i) => n + i.quantity, 0),
+    })
 }

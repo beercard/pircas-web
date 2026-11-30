@@ -76,7 +76,7 @@
   --spacing-gutter: clamp(1.25rem, 5vw, 4.5rem); /* 20 → 72 */
   --spacing-section: clamp(4rem, 8vw, 8.125rem); /* 64 → 130 */
   --spacing-section-sm: clamp(3.5rem, 7vw, 7.5rem); /* 56 → 120 */
-  --spacing-header: 5.25rem; /* 84 */
+  --spacing-header: 6.5rem; /* celular: logo + buscador (desktop: ver abajo) */
 
   --ease-soft: cubic-bezier(0.22, 1, 0.36, 1);
 }
@@ -246,8 +246,7 @@
   --brand-tagline: #221f1f;
 }
 .on-dark .brand-logo,
-.brand-logo[data-tone='light'],
-body:has([data-over-hero]) .site-header[data-scrolled='false'][data-mega='false'] .brand-logo {
+.brand-logo[data-tone='light'] {
   --brand-body: #fff;
   --brand-body-opacity: 0.62;
   --brand-leaf: #fff;
@@ -255,16 +254,11 @@ body:has([data-over-hero]) .site-header[data-scrolled='false'][data-mega='false'
   --brand-tagline: #fff;
 }
 
-/*
- * Header transparente sobre heros oscuros: se activa cuando la página tiene un
- * elemento [data-over-hero] y el usuario no hizo scroll ni abrió el mega menú.
- * Con CSS (no JS) para que no haya parpadeo en la primera carga.
- */
-body:has([data-over-hero]) .site-header[data-scrolled='false'][data-mega='false'] {
-  background-color: transparent;
-  color: #fff;
-  box-shadow: none;
-  backdrop-filter: none;
+/* Desktop: fila del logo y buscador + fila de categorías. */
+@media (width >= 64rem) {
+  :root {
+    --spacing-header: 7.8125rem;
+  }
 }
 
 /* Páginas que ya son un formulario ocultan la franja final (Página → "Ocultar la franja final"). */
@@ -276,10 +270,10 @@ body:has([data-hide-footer-cta]) .floating-wa {
 /* Deja lugar a la barra fija mobile para que no tape el final del footer. */
 @media (width < 48rem) {
   body:has([data-mobile-cta-bar]) {
-    padding-bottom: calc(62px + env(safe-area-inset-bottom));
+    padding-bottom: calc(60px + env(safe-area-inset-bottom));
   }
 
-  /* Tienda: la ficha muestra su barra de compra; carrito y checkout no llevan barra. */
+  /* La ficha muestra su barra de compra; carrito y checkout no llevan barra. */
   body:has([data-buy-bar]) [data-mobile-cta-bar],
   body:has([data-no-cta-bar]) [data-mobile-cta-bar] {
     display: none;
@@ -306,4 +300,12 @@ body:has([data-hide-footer-cta]) .floating-wa {
   body:has([data-print-doc]) main > :not([data-print-doc]):not(:has([data-print-doc])) {
     display: none !important;
   }
+}
+
+/* Checkout: sin distracciones (solo el encabezado con el logo). */
+body:has([data-checkout]) .site-header nav,
+body:has([data-checkout]) .site-header [data-header-search],
+body:has([data-checkout]) .site-header [role='search'],
+body:has([data-checkout]) .floating-wa {
+  display: none;
 }

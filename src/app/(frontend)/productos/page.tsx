@@ -1,5 +1,6 @@
 import { Search } from 'lucide-react'
 import type { Metadata } from 'next'
+import { redirect } from 'next/navigation'
 
 import { RenderBlocks, type LayoutBlock } from '@/blocks/RenderBlocks'
 import { ProductLineCard } from '@/components/cards/ProductLineCard'
@@ -15,6 +16,7 @@ import {
 import { getArchivePages } from '@/lib/data/globals'
 import { ROUTES } from '@/lib/routes'
 import { buildMetadata } from '@/lib/seo/metadata'
+import { getShopConfig } from '@/lib/shop/config'
 
 type Props = { searchParams: Promise<{ categoria?: string; q?: string }> }
 
@@ -43,6 +45,16 @@ export async function generateMetadata({ searchParams }: Props): Promise<Metadat
 /** Catálogo: pestañas por categoría (con URL propia), líneas y grilla de productos. */
 export default async function ProductsPage({ searchParams }: Props) {
   const { categoria, q } = await searchParams
+  // Con la tienda abierta hay un solo catálogo: el de compra.
+  if ((await getShopConfig()).enabled) {
+    if (categoria === LINES_TAB) redirect(ROUTES.lines)
+    const qs = new URLSearchParams(
+      Object.entries({ categoria, q }).filter(
+        (e): e is [string, string] => typeof e[1] === 'string' && e[1] !== '',
+      ),
+    ).toString()
+    redirect(qs ? `${ROUTES.shop}?${qs}` : ROUTES.shop)
+  }
   const search = q?.trim().slice(0, 80) || undefined
   const [{ products: archive }, categories, lines] = await Promise.all([
     getArchivePages(),

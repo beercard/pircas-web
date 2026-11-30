@@ -134,7 +134,7 @@ export function VirtualAdvisor({ config, labels }: { config: AdvisorConfig; labe
                 Ver esta línea <span aria-hidden="true">→</span>
               </Link>
               <Link
-                href={`${ROUTES.quote}?linea=${encodeURIComponent(rec.line.slug)}`}
+                href={`${ROUTES.shop}?linea=${encodeURIComponent(rec.line.slug)}`}
                 className="text-label tracking-[0.18em] text-white/80 uppercase hover:text-brand-soft"
               >
                 {labels.quoteLabel} →

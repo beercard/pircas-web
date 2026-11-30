@@ -1,6 +1,5 @@
 'use client'
 
-import Link from 'next/link'
 import { useState } from 'react'
 
 import { buttonVariants } from '@/components/ui/button-variants'
@@ -15,12 +14,10 @@ export function ProductConfigurator({
   configurations,
   whatsappNumber,
   productName,
-  quoteHref,
 }: {
   configurations: string[]
   whatsappNumber: string | null
   productName: string
-  quoteHref: string
 }) {
   const [selected, setSelected] = useState<string | null>(configurations[0] ?? null)
   const message = `Hola Pircas, quiero consultar por ${productName.toLowerCase()}${selected ? ` (${selected.toLowerCase()})` : ''}.`
@@ -73,12 +70,6 @@ export function ProductConfigurator({
             Consultar este producto <span aria-hidden="true">→</span>
           </a>
         )}
-        <Link
-          href={quoteHref}
-          className={buttonVariants({ variant: 'outline', size: 'md', stretch: true })}
-        >
-          Solicitar presupuesto <span aria-hidden="true">→</span>
-        </Link>
       </div>
     </>
   )
