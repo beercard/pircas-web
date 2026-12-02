@@ -37,3 +37,5 @@ export const getAdvisor = () => getGlobal('advisor', 1)
 export const getFormsSettings = () => getGlobal('forms-settings', 1)
 export const getAnalyticsSettings = () => getGlobal('analytics', 0)
 export const getShopSettings = () => getGlobal('shop-settings', 0)
+/** Medios de pago (el token de Mercado Pago llega enmascarado; nunca pasarlo al cliente). */
+export const getPaymentSettings = () => getGlobal('payments', 0)

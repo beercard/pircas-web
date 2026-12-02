@@ -2,13 +2,20 @@ import { randomBytes, randomInt } from 'node:crypto'
 
 import type { Payload } from 'payload'
 
-import type { Coupon, Order, Product, ShopSetting } from '@/payload-types'
+import type { Coupon, Order, Product } from '@/payload-types'
 import { SubmissionError } from '@/lib/leads/submit'
 import { absoluteUrl } from '@/lib/routes'
 
-import { toShopConfig, toShopProduct, type ShopConfig, type ShopProduct } from './config'
+import {
+  toShopConfig,
+  toShopProduct,
+  withPayments,
+  type FullShopSettings,
+  type ShopConfig,
+  type ShopProduct,
+} from './config'
 import { orderUrl } from './links'
-import { createPreference } from './mercadopago'
+import { createPreference, isMercadoPagoConnected } from './mercadopago'
 import { sendOrderEmails } from './notify'
 import { variantText, type AccessoryValue } from './options'
 import {
@@ -43,9 +50,10 @@ export type CartLineData = {
 /** Configuración vigente leída directo de la base (sin caché): es la que cobra. */
 export async function loadShop(
   payload: Payload,
-): Promise<{ settings: ShopSetting; config: ShopConfig }> {
-  const [settings, promos] = await Promise.all([
+): Promise<{ settings: FullShopSettings; config: ShopConfig }> {
+  const [shop, payments, promos, mpOnline] = await Promise.all([
     payload.findGlobal({ slug: 'shop-settings', depth: 0 }),
+    payload.findGlobal({ slug: 'payments', depth: 0 }),
     payload.find({
       collection: 'promotions',
       where: { enabled: { equals: true } },
@@ -53,12 +61,15 @@ export async function loadShop(
       limit: 100,
       overrideAccess: true,
     }),
+    isMercadoPagoConnected(),
   ])
+  const settings = withPayments(shop, payments)
   return {
     settings,
     config: toShopConfig(
       settings,
       promos.docs.flatMap((d) => toShopPromo(d) ?? []),
+      mpOnline,
     ),
   }
 }

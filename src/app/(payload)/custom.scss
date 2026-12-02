@@ -2325,3 +2325,51 @@ h4 {
   color: var(--p-muted);
   cursor: not-allowed;
 }
+
+/* ---- Medios de pago: estado de Mercado Pago ---- */
+.mp-status {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 24px;
+  padding: 16px 20px;
+  border: 1px solid var(--theme-elevation-150);
+  border-left-width: 4px;
+  border-radius: var(--p-radius-s, 8px);
+  background: var(--theme-elevation-50);
+
+  &--ok { border-left-color: var(--p-success); background: var(--p-success-tint); }
+  &--warn { border-left-color: #d48806; background: var(--p-warning-tint); }
+  &--error { border-left-color: var(--p-danger); background: var(--p-danger-tint); }
+
+  &__body { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+  &__title { font-size: 15px; }
+  &__text { font-size: 13px; color: var(--theme-elevation-700); overflow-wrap: anywhere; }
+  &__text a { text-decoration: underline; }
+
+  &__btn {
+    flex-shrink: 0;
+    padding: 9px 16px;
+    border: 1px solid var(--theme-elevation-300);
+    border-radius: 6px;
+    background: var(--theme-elevation-0);
+    font: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    &:disabled { opacity: 0.6; cursor: default; }
+  }
+
+  @media (max-width: 640px) {
+    flex-direction: column;
+    align-items: stretch;
+    &__btn { width: 100%; }
+  }
+}
+
+html[data-theme='dark'] .mp-status {
+  &--ok { background: #12301f; }
+  &--warn { background: #33280c; }
+  &--error { background: #3a1616; }
+}

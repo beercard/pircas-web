@@ -9,7 +9,7 @@ export const ShopSettings: GlobalConfig = {
   admin: {
     group: 'Configuración',
     description:
-      'Descuentos, cuotas, medios de pago, envíos y avisos de la tienda. Los precios se cargan en cada producto o en "Actualizar precios".',
+      'Descuentos, cuotas, envíos y avisos de la tienda. Mercado Pago y los datos para transferencia están en "Medios de pago". Los precios se cargan en cada producto o en "Actualizar precios".',
   },
   // El sitio lo lee del lado del servidor (los datos bancarios solo los ve quien compró).
   access: { read: authenticated, update: authenticated },
@@ -123,76 +123,6 @@ export const ShopSettings: GlobalConfig = {
                       admin: { width: '50%', placeholder: 'Comprar ahora' },
                     },
                   ],
-                },
-              ],
-            },
-          ],
-        },
-        {
-          label: 'Medios de pago',
-          fields: [
-            {
-              name: 'transfer',
-              label: 'Transferencia bancaria',
-              type: 'group',
-              fields: [
-                {
-                  name: 'enabled',
-                  label: 'Aceptar transferencia',
-                  type: 'checkbox',
-                  defaultValue: true,
-                },
-                {
-                  type: 'row',
-                  fields: [
-                    { name: 'holder', label: 'Titular', type: 'text', admin: { width: '50%' } },
-                    { name: 'bank', label: 'Banco', type: 'text', admin: { width: '50%' } },
-                  ],
-                },
-                {
-                  type: 'row',
-                  fields: [
-                    { name: 'cbu', label: 'CBU / CVU', type: 'text', admin: { width: '34%' } },
-                    { name: 'alias', label: 'Alias', type: 'text', admin: { width: '33%' } },
-                    { name: 'cuit', label: 'CUIT', type: 'text', admin: { width: '33%' } },
-                  ],
-                },
-                {
-                  name: 'instructions',
-                  label: 'Indicaciones',
-                  type: 'textarea',
-                  defaultValue:
-                    'Transferí el total y envianos el comprobante por WhatsApp indicando tu número de pedido.',
-                },
-              ],
-            },
-            {
-              name: 'mercadopago',
-              label: 'Mercado Pago',
-              type: 'group',
-              fields: [
-                {
-                  name: 'enabled',
-                  label: 'Aceptar Mercado Pago',
-                  type: 'checkbox',
-                  defaultValue: true,
-                  admin: {
-                    description:
-                      'Con la cuenta conectada (la configura quien administra el sitio) el cliente paga online al terminar la compra. Sin conectar, el pedido queda registrado y le enviás el link de pago.',
-                  },
-                },
-              ],
-            },
-            {
-              name: 'cash',
-              label: 'Efectivo',
-              type: 'group',
-              fields: [
-                {
-                  name: 'enabled',
-                  label: 'Aceptar efectivo al retirar en el taller',
-                  type: 'checkbox',
-                  defaultValue: true,
                 },
               ],
             },

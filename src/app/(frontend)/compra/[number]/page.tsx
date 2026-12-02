@@ -9,7 +9,7 @@ import { buttonVariants } from '@/components/ui/button-variants'
 import { WhatsAppIcon } from '@/components/ui/WhatsAppIcon'
 import { cn } from '@/lib/cn'
 import { getPayloadClient } from '@/lib/data/client'
-import { getShopSettings, getSiteSettings } from '@/lib/data/globals'
+import { getPaymentSettings, getShopSettings, getSiteSettings } from '@/lib/data/globals'
 import { ROUTES } from '@/lib/routes'
 import { customerWhatsAppMessage } from '@/lib/shop/notify'
 import {
@@ -56,7 +56,12 @@ export default async function OrderPage({ params, searchParams }: Props) {
   if (!order) notFound()
   if (order.kind === 'quote') redirect(`${ROUTES.oldQuote}/${order.orderNumber}?t=${sp.t ?? ''}`)
 
-  const [site, shop] = await Promise.all([getSiteSettings(), getShopSettings()])
+  const [site, shop, payments, mpOnline] = await Promise.all([
+    getSiteSettings(),
+    getShopSettings(),
+    getPaymentSettings(),
+    isMercadoPagoConnected(),
+  ])
   const status = order.status as OrderStatus
   const pickup = order.shipping?.type === 'pickup'
   const steps = trackingSteps(pickup)
@@ -66,7 +71,7 @@ export default async function OrderPage({ params, searchParams }: Props) {
   const isNew = status === 'pending' && isRecent(order.createdAt)
   const mpReturn = sp.status || sp.collection_status
   const wa = whatsappUrl(getWhatsAppConfig(site), customerWhatsAppMessage(order))
-  const bank = shop.transfer
+  const bank = payments.transfer
   const bankRows = [
     ['Titular', bank?.holder],
     ['Banco', bank?.bank],
@@ -79,7 +84,7 @@ export default async function OrderPage({ params, searchParams }: Props) {
     !paid &&
     !cancelled &&
     order.paymentStatus !== 'refunded' &&
-    isMercadoPagoConnected()
+    mpOnline
   const payHref = `/api/shop/pay?n=${order.orderNumber}&t=${sp.t ?? ''}`
   // La conversión se registra cuando la compra quedó hecha (con MP online, al aprobarse).
   const converted =

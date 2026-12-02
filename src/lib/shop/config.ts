@@ -1,5 +1,5 @@
-import type { Media, Product, ShopSetting } from '@/payload-types'
-import { getShopSettings } from '@/lib/data/globals'
+import type { Media, Payment, Product, ShopSetting } from '@/payload-types'
+import { getPaymentSettings, getShopSettings } from '@/lib/data/globals'
 import { isPopulated } from '@/lib/data/populated'
 import { getPromotions } from '@/lib/data/promotions'
 import { mediaSrc } from '@/lib/media'
@@ -57,9 +57,24 @@ const DEFAULT_SHIPPING: ShopConfig['shipping'] = [
   },
 ]
 
+/** Configuración de la tienda junto con los medios de pago (se cargan en globals separados). */
+export type FullShopSettings = ShopSetting & Pick<Payment, 'mercadopago' | 'transfer' | 'cash'>
+
+export const withPayments = (
+  settings: ShopSetting,
+  payments: Payment | null | undefined,
+): FullShopSettings => ({
+  ...settings,
+  mercadopago: payments?.mercadopago,
+  transfer: payments?.transfer,
+  cash: payments?.cash,
+})
+
 export function toShopConfig(
-  settings: ShopSetting | null | undefined,
+  settings: FullShopSettings | null | undefined,
   promos: ShopPromo[] = [],
+  /** Si hay credenciales de Mercado Pago para cobrar online. */
+  mpOnline = false,
 ): ShopConfig {
   const rules = resolveRules(
     { transferDiscount: settings?.transferDiscount, installments: settings?.installments },
@@ -77,7 +92,6 @@ export function toShopConfig(
       quoteLater: m.type === 'delivery' && (Boolean(m.quoteLater) || typeof m.price !== 'number'),
       description: m.description || null,
     }))
-  const mpOnline = isMercadoPagoConnected()
   const payments: ShopConfig['payments'] = []
   if (settings?.mercadopago?.enabled !== false)
     payments.push({
@@ -108,8 +122,13 @@ export function toShopConfig(
 }
 
 export async function getShopConfig(): Promise<ShopConfig> {
-  const [settings, promos] = await Promise.all([getShopSettings(), getPromotions()])
-  return toShopConfig(settings, promos)
+  const [settings, payments, promos, mpOnline] = await Promise.all([
+    getShopSettings(),
+    getPaymentSettings(),
+    getPromotions(),
+    isMercadoPagoConnected(),
+  ])
+  return toShopConfig(withPayments(settings, payments), promos, mpOnline)
 }
 
 /** Producto de la tienda (tarjeta, ficha y carrito). */

@@ -1,6 +1,6 @@
 import type { Payload, PayloadRequest } from 'payload'
 
-import type { Order, ShopSetting } from '@/payload-types'
+import type { Order } from '@/payload-types'
 import {
   button,
   escapeHtml,
@@ -12,6 +12,7 @@ import {
 } from '@/lib/email/templates'
 import { absoluteUrl } from '@/lib/routes'
 
+import type { FullShopSettings } from './config'
 import { orderUrl, toWhatsAppNumber } from './links'
 import {
   orderStatusLabel,
@@ -77,7 +78,7 @@ const itemsText = (order: Order) =>
     .join('') +
   `\nTotal: ${formatPrice(order.total ?? 0)}`
 
-function bankRows(settings: ShopSetting): Row[] {
+function bankRows(settings: FullShopSettings): Row[] {
   const t = settings.transfer
   return [
     ['Titular', t?.holder],
@@ -94,7 +95,7 @@ const FOOTER =
 export function orderConfirmationEmail(
   order: Order,
   url: string,
-  settings: ShopSetting,
+  settings: FullShopSettings,
 ): EmailContent {
   const first = order.customerName.split(' ')[0]
   const transfer = order.paymentMethod === 'transfer'
@@ -212,7 +213,7 @@ export function orderStatusEmail(
   }
 }
 
-async function shopRecipients(payload: Payload, settings: ShopSetting): Promise<string[]> {
+async function shopRecipients(payload: Payload, settings: FullShopSettings): Promise<string[]> {
   const own = (settings.notificationEmails ?? []).map((r) => r.email)
   const env = (process.env.LEADS_NOTIFICATION_EMAIL ?? '').split(',').map((s) => s.trim())
   let fallback: string[] = []
@@ -228,7 +229,7 @@ export async function sendOrderEmails(
   payload: Payload,
   order: Order,
   url: string,
-  settings: ShopSetting,
+  settings: FullShopSettings,
 ): Promise<void> {
   const tasks: Promise<unknown>[] = []
   if (order.customer?.email) {

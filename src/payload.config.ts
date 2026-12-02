@@ -25,6 +25,7 @@ import { Footer } from './globals/Footer'
 import { FormsSettings } from './globals/FormsSettings'
 import { Header } from './globals/Header'
 import { Homepage } from './globals/Homepage'
+import { PaymentSettings } from './globals/PaymentSettings'
 import { SeoDefaults } from './globals/SeoDefaults'
 import { ShopSettings } from './globals/ShopSettings'
 import { SiteSettings } from './globals/SiteSettings'
@@ -129,6 +130,7 @@ export default buildConfig({
     Advisor,
     FormsSettings,
     ShopSettings,
+    PaymentSettings,
     Analytics,
     SeoDefaults,
   ],

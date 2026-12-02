@@ -15,6 +15,7 @@ import { QuoteWizardNote as QuoteWizardNote_ac08ab6ddbbc811820d8499db3c34f2e } f
 import { ExportLeadsButton as ExportLeadsButton_dfc015e147ecca7392a50b58d946480c } from '@/components/admin/ExportLeadsButton'
 import { OrderActions as OrderActions_011ea21570beafe78c52b6a0edc8e8cd } from '@/components/admin/orders/OrderActions'
 import { MoneyCell as MoneyCell_5f4598cde5ccff61871e267c42cb1c7e } from '@/components/admin/PriceCell'
+import { MercadoPagoStatus as MercadoPagoStatus_7f25560dcd2d5341f356ab55830375c1 } from '@/components/admin/payments/MercadoPagoStatus'
 import { AdminAvatar as AdminAvatar_01044ecea0e6871a793487000c795212 } from '@/components/admin/AdminAvatar'
 import { PircasNav as PircasNav_7f624ab41ec8c18638fc597972dde484 } from '@/components/admin/nav/Nav'
 import { AdminIcon as AdminIcon_d500ae2ad98a0a33d640ae0ac1a3417c } from '@/components/admin/AdminIcon'
@@ -45,6 +46,7 @@ export const importMap = {
   "@/components/admin/ExportLeadsButton#ExportLeadsButton": ExportLeadsButton_dfc015e147ecca7392a50b58d946480c,
   "@/components/admin/orders/OrderActions#OrderActions": OrderActions_011ea21570beafe78c52b6a0edc8e8cd,
   "@/components/admin/PriceCell#MoneyCell": MoneyCell_5f4598cde5ccff61871e267c42cb1c7e,
+  "@/components/admin/payments/MercadoPagoStatus#MercadoPagoStatus": MercadoPagoStatus_7f25560dcd2d5341f356ab55830375c1,
   "@/components/admin/AdminAvatar#AdminAvatar": AdminAvatar_01044ecea0e6871a793487000c795212,
   "@/components/admin/nav/Nav#PircasNav": PircasNav_7f624ab41ec8c18638fc597972dde484,
   "@/components/admin/AdminIcon#AdminIcon": AdminIcon_d500ae2ad98a0a33d640ae0ac1a3417c,

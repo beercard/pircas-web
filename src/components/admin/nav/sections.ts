@@ -100,6 +100,7 @@ export const NAV_SECTIONS: NavSectionConfig[] = [
     items: [
       { label: 'Datos del negocio', entity: g('site-settings') },
       { label: 'Tienda online', entity: g('shop-settings') },
+      { label: 'Medios de pago', entity: g('payments') },
       { label: 'Formularios', entity: g('forms-settings') },
       { label: 'Asesor virtual', entity: g('advisor') },
       { label: 'Analítica', entity: g('analytics') },

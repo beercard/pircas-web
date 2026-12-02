@@ -14,6 +14,7 @@ import * as migration_20261118_022540_sucursales from './20261118_022540_sucursa
 import * as migration_20261118_135430_botones_tienda from './20261118_135430_botones_tienda';
 import * as migration_20261130_213422_ecommerce from './20261130_213422_ecommerce';
 import * as migration_20261202_162131_precios_finales from './20261202_162131_precios_finales';
+import * as migration_20261202_212925_medios_de_pago from './20261202_212925_medios_de_pago';
 
 export const migrations = [
   {
@@ -94,6 +95,11 @@ export const migrations = [
   {
     up: migration_20261202_162131_precios_finales.up,
     down: migration_20261202_162131_precios_finales.down,
-    name: '20261202_162131_precios_finales'
+    name: '20261202_162131_precios_finales',
+  },
+  {
+    up: migration_20261202_212925_medios_de_pago.up,
+    down: migration_20261202_212925_medios_de_pago.down,
+    name: '20261202_212925_medios_de_pago'
   },
 ];

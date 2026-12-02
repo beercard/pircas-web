@@ -118,6 +118,7 @@ export interface Config {
     advisor: Advisor;
     'forms-settings': FormsSetting;
     'shop-settings': ShopSetting;
+    payments: Payment;
     analytics: Analytics;
     'seo-defaults': SeoDefault;
   };
@@ -130,6 +131,7 @@ export interface Config {
     advisor: AdvisorSelect<false> | AdvisorSelect<true>;
     'forms-settings': FormsSettingsSelect<false> | FormsSettingsSelect<true>;
     'shop-settings': ShopSettingsSelect<false> | ShopSettingsSelect<true>;
+    payments: PaymentsSelect<false> | PaymentsSelect<true>;
     analytics: AnalyticsSelect<false> | AnalyticsSelect<true>;
     'seo-defaults': SeoDefaultsSelect<false> | SeoDefaultsSelect<true>;
   };
@@ -4430,7 +4432,7 @@ export interface FormsSetting {
   createdAt?: string | null;
 }
 /**
- * Descuentos, cuotas, medios de pago, envíos y avisos de la tienda. Los precios se cargan en cada producto o en "Actualizar precios".
+ * Descuentos, cuotas, envíos y avisos de la tienda. Mercado Pago y los datos para transferencia están en "Medios de pago". Los precios se cargan en cada producto o en "Actualizar precios".
  *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "shop-settings".
@@ -4460,24 +4462,6 @@ export interface ShopSetting {
     add?: string | null;
     now?: string | null;
   };
-  transfer?: {
-    enabled?: boolean | null;
-    holder?: string | null;
-    bank?: string | null;
-    cbu?: string | null;
-    alias?: string | null;
-    cuit?: string | null;
-    instructions?: string | null;
-  };
-  mercadopago?: {
-    /**
-     * Con la cuenta conectada (la configura quien administra el sitio) el cliente paga online al terminar la compra. Sin conectar, el pedido queda registrado y le enviás el link de pago.
-     */
-    enabled?: boolean | null;
-  };
-  cash?: {
-    enabled?: boolean | null;
-  };
   /**
    * El cliente elige una al comprar. La primera es la predeterminada.
    */
@@ -4501,6 +4485,43 @@ export interface ShopSetting {
         id?: string | null;
       }[]
     | null;
+  updatedAt?: string | null;
+  createdAt?: string | null;
+}
+/**
+ * Cómo te pagan en la tienda: Mercado Pago (cobro online), transferencia bancaria y efectivo.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "payments".
+ */
+export interface Payment {
+  id: number;
+  mercadopago?: {
+    /**
+     * Con la cuenta conectada el cliente paga online. Sin conectar, el pedido queda registrado y le enviás el link de pago a mano.
+     */
+    enabled?: boolean | null;
+    /**
+     * Empieza con APP_USR- (producción) o TEST- (pruebas: no cobra de verdad). Una vez guardado solo se ven los últimos 4 caracteres; para cambiarlo, borrá el campo y pegá el nuevo.
+     */
+    accessToken?: string | null;
+    /**
+     * Opcional: sirve de referencia de qué cuenta está conectada.
+     */
+    publicKey?: string | null;
+  };
+  transfer?: {
+    enabled?: boolean | null;
+    holder?: string | null;
+    bank?: string | null;
+    cbu?: string | null;
+    alias?: string | null;
+    cuit?: string | null;
+    instructions?: string | null;
+  };
+  cash?: {
+    enabled?: boolean | null;
+  };
   updatedAt?: string | null;
   createdAt?: string | null;
 }
@@ -5075,27 +5096,6 @@ export interface ShopSettingsSelect<T extends boolean = true> {
         add?: T;
         now?: T;
       };
-  transfer?:
-    | T
-    | {
-        enabled?: T;
-        holder?: T;
-        bank?: T;
-        cbu?: T;
-        alias?: T;
-        cuit?: T;
-        instructions?: T;
-      };
-  mercadopago?:
-    | T
-    | {
-        enabled?: T;
-      };
-  cash?:
-    | T
-    | {
-        enabled?: T;
-      };
   shippingMethods?:
     | T
     | {
@@ -5112,6 +5112,38 @@ export interface ShopSettingsSelect<T extends boolean = true> {
     | {
         email?: T;
         id?: T;
+      };
+  updatedAt?: T;
+  createdAt?: T;
+  globalType?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "payments_select".
+ */
+export interface PaymentsSelect<T extends boolean = true> {
+  mercadopago?:
+    | T
+    | {
+        enabled?: T;
+        accessToken?: T;
+        publicKey?: T;
+      };
+  transfer?:
+    | T
+    | {
+        enabled?: T;
+        holder?: T;
+        bank?: T;
+        cbu?: T;
+        alias?: T;
+        cuit?: T;
+        instructions?: T;
+      };
+  cash?:
+    | T
+    | {
+        enabled?: T;
       };
   updatedAt?: T;
   createdAt?: T;
