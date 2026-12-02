@@ -215,6 +215,36 @@ export async function DashboardView({ payload, user }: Props) {
         </div>
       </section>
 
+      {data.shop.unpublished.length > 0 && (
+        <section className="pd-card pd-warn" role="status">
+          <h2 className="pd-h2">
+            {data.shop.unpublished.length === 1
+              ? '1 producto tiene cambios sin publicar'
+              : `${data.shop.unpublished.length} productos tienen cambios sin publicar`}
+          </h2>
+          <p>
+            Se guardaron, pero la web sigue mostrando lo anterior (precios incluidos). Abrí cada uno
+            y tocá <strong>Publicar cambios</strong>.
+          </p>
+          <ul>
+            {data.shop.unpublished.slice(0, 8).map((p) => (
+              <li key={p.id}>
+                <Link href={`/admin/collections/products/${p.id}`} className="pd-link">
+                  {p.name}
+                </Link>
+              </li>
+            ))}
+            {data.shop.unpublished.length > 8 && (
+              <li>
+                <Link href="/admin/collections/products" className="pd-link">
+                  y {data.shop.unpublished.length - 8} más
+                </Link>
+              </li>
+            )}
+          </ul>
+        </section>
+      )}
+
       {/* Tienda online */}
       <section className="pd-card" aria-labelledby="pd-shop-title">
         <header className="pd-card__head">

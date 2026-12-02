@@ -1,3 +1,4 @@
+import { pendingProducts } from '@/lib/shop/pending'
 import type { Payload } from 'payload'
 
 import type { Lead, Media } from '@/payload-types'
@@ -46,6 +47,7 @@ export async function getDashboardData(payload: Payload, isSuperAdmin: boolean) 
     pendingOrders,
     orders30,
     shopProducts,
+    pending,
   ] = await Promise.all([
     payload.find({ collection: 'leads', limit: 6, depth: 1, sort: '-createdAt' }),
     payload.count({ collection: 'leads', where: { status: { equals: 'new' } } }),
@@ -132,6 +134,7 @@ export async function getDashboardData(payload: Payload, isSuperAdmin: boolean) 
       select: { total: true, paymentStatus: true },
     }),
     payload.count({ collection: 'products', where: { 'shop.enabled': { equals: true } } }),
+    pendingProducts(payload),
   ])
 
   // --- Actividad: últimos 30 días + barras de los últimos 14 --------------------------------
@@ -294,6 +297,8 @@ export async function getDashboardData(payload: Payload, isSuperAdmin: boolean) 
         .filter((o) => o.paymentStatus === 'paid')
         .reduce((sum, o) => sum + (o.total ?? 0), 0),
       products: shopProducts.totalDocs,
+      /** Productos publicados con cambios guardados que no se ven en la web. */
+      unpublished: pending.changed,
     },
     setup,
     security: isSuperAdmin

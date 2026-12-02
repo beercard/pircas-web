@@ -11,6 +11,8 @@ export type PriceProduct = {
   id: number
   name: string
   category: string
+  /** Tiene cambios guardados sin publicar: no se edita acá (se publicarían). */
+  pending: boolean
   price: number | null
   salePrice: number | null
   variants: { id: string; label: string; price: number; salePrice: number | null }[]
@@ -87,6 +89,7 @@ export function PricesTable({
     return num(c.price) < 1 || (c.sale !== '' && num(c.sale) >= num(c.price))
   }
   const dirtyRows = all.flatMap(({ rows }) => rows).filter(isDirty)
+  const locked = new Set(products.filter((p) => p.pending).map((p) => p.id))
   const bad = dirtyRows.filter(invalid)
 
   const edit = (r: Row, patch: Partial<Cell>) =>
@@ -100,8 +103,9 @@ export function PricesTable({
     }
     setEdits((prev) => {
       const next = { ...prev }
-      for (const { rows } of visible)
+      for (const { product, rows } of visible)
         for (const r of rows) {
+          if (product.pending) continue
           const c = next[r.key] ?? r.initial
           const base = num(c.price)
           if (!base) continue
@@ -248,7 +252,17 @@ export function PricesTable({
               <Link href={`${adminRoute}/collections/products/${product.id}`} prefetch={false}>
                 {product.name}
               </Link>
-              <span>{product.category}</span>
+              <span>
+                {product.pending && (
+                  <a
+                    className="pircas-pub pircas-pub--changed"
+                    href={`${adminRoute}/collections/products/${product.id}`}
+                  >
+                    Cambios sin publicar
+                  </a>
+                )}{' '}
+                {product.category}
+              </span>
             </header>
             <div className="pp__row pp__row--head" aria-hidden="true">
               <span>Medida</span>
@@ -270,6 +284,7 @@ export function PricesTable({
                   <input
                     aria-label={`Precio de ${product.name} ${r.label}`}
                     inputMode="numeric"
+                    disabled={locked.has(product.id)}
                     value={c.price}
                     onChange={(e) => edit(r, { price: e.target.value.replace(/[^\d]/g, '') })}
                   />
@@ -277,6 +292,7 @@ export function PricesTable({
                     aria-label={`Precio promocional de ${product.name} ${r.label}`}
                     inputMode="numeric"
                     placeholder="—"
+                    disabled={locked.has(product.id)}
                     value={c.sale}
                     onChange={(e) => edit(r, { sale: e.target.value.replace(/[^\d]/g, '') })}
                   />

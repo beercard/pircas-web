@@ -9,6 +9,7 @@ import { revalidateCollectionHooks } from '@/hooks/revalidate'
 import { watermarkMedia } from '@/lib/media/watermark'
 import { previewPathFor } from '@/lib/preview'
 import { bulkPricesEndpoint } from '@/lib/shop/bulk-prices'
+import { pendingProductsEndpoint } from '@/lib/shop/pending'
 import { AVAILABILITY } from '@/lib/shop/options'
 
 /** El precio promocional tiene que ser menor que el normal. */
@@ -34,7 +35,7 @@ export const Products: CollectionConfig<'products'> = {
       'shop.price',
       'category',
       'shop.availability',
-      '_status',
+      'publishState',
     ],
     listSearchableFields: ['name', 'slug', 'shortDescription', 'shop.sku'],
     pagination: { defaultLimit: 50 },
@@ -61,7 +62,7 @@ export const Products: CollectionConfig<'products'> = {
     update: authenticated,
     delete: authenticated,
   },
-  endpoints: [bulkPricesEndpoint],
+  endpoints: [bulkPricesEndpoint, pendingProductsEndpoint],
   fields: [
     // Pestañas a la vista (sin secciones plegadas): lo que más se edita va primero.
     {
@@ -545,6 +546,18 @@ export const Products: CollectionConfig<'products'> = {
       admin: {
         position: 'sidebar',
         description: 'Opcional (vidrios o rejas no pertenecen a una línea).',
+      },
+    },
+    // Columna del listado: avisa si hay cambios guardados que todavía no están en la web.
+    {
+      name: 'publishState',
+      label: 'Publicación',
+      type: 'ui',
+      admin: {
+        components: {
+          Field: false,
+          Cell: '@/components/admin/PublishStateCell#PublishStateCell',
+        },
       },
     },
     slug('name'),

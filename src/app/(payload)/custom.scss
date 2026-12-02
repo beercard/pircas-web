@@ -2264,3 +2264,64 @@ h4 {
     }
   }
 }
+
+// =============================================================================
+// Cambios sin publicar (listado de productos, precios e inicio)
+// =============================================================================
+.pircas-pub {
+  display: inline-block;
+  padding: 2px 9px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+  color: var(--p-muted);
+
+  &--changed {
+    background: var(--p-warning-tint);
+    color: var(--p-warning);
+  }
+
+  &--never {
+    background: var(--p-stone);
+  }
+
+  &--ok {
+    background: var(--p-success-tint);
+    color: var(--p-success);
+  }
+}
+
+.pp__warn,
+.pd-warn {
+  margin-bottom: 20px;
+  padding: 16px 20px;
+  border: 1px solid #f0d9ae;
+  border-radius: var(--p-radius-s);
+  background: var(--p-warning-tint);
+
+  p {
+    margin: 6px 0 10px;
+    max-width: 75ch;
+  }
+
+  ul {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 18px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  a {
+    font-weight: 600;
+    text-decoration: underline;
+  }
+}
+
+.pp input:disabled {
+  background: var(--p-stone);
+  color: var(--p-muted);
+  cursor: not-allowed;
+}
