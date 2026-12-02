@@ -205,12 +205,8 @@ export const Orders: CollectionConfig<'orders'> = {
             components: { Cell: '@/components/admin/PriceCell#MoneyCell' },
           },
         }),
-        ro({
-          name: 'vatPercent',
-          label: '% de IVA incluido',
-          type: 'number',
-          admin: { width: '33%' },
-        }),
+        // Solo lo usan los presupuestos anteriores.
+        { name: 'vatPercent', type: 'number', admin: { hidden: true } },
       ],
     },
     {

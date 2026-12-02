@@ -5,7 +5,6 @@ import type { AdminViewServerProps } from 'payload'
 
 import { isPopulated } from '@/lib/data/populated'
 import { pendingProducts } from '@/lib/shop/pending'
-import { DEFAULT_VAT_PERCENT } from '@/lib/shop/pricing'
 
 import { PricesTable, type PriceProduct } from './PricesTable'
 
@@ -15,7 +14,7 @@ export async function PricesView({ initPageResult, params, searchParams }: Admin
   const { payload, user } = req
   if (!user) redirect(`${payload.config.routes.admin}/login`)
 
-  const [{ docs }, settings, pending] = await Promise.all([
+  const [{ docs }, pending] = await Promise.all([
     payload.find({
       collection: 'products',
       where: { 'shop.enabled': { equals: true } },
@@ -25,7 +24,6 @@ export async function PricesView({ initPageResult, params, searchParams }: Admin
       overrideAccess: false,
       user,
     }),
-    payload.findGlobal({ slug: 'shop-settings', depth: 0 }),
     pendingProducts(payload),
   ])
   const changed = new Set(pending.changed.map((p) => p.id))
@@ -68,8 +66,7 @@ export async function PricesView({ initPageResult, params, searchParams }: Admin
         <h1>Actualizar precios</h1>
         <p className="pp__lead">
           Editá los precios en la tabla o ajustá muchos juntos por porcentaje. Son los precios{' '}
-          <strong>publicados, sin IVA</strong>; al lado ves el precio final que se muestra en la
-          tienda.
+          <strong>finales publicados</strong> (con IVA incluido), tal como se ven en la tienda.
         </p>
         {pending.changed.length > 0 && (
           <div className="pp__warn" role="status">
@@ -94,11 +91,7 @@ export async function PricesView({ initPageResult, params, searchParams }: Admin
             </ul>
           </div>
         )}
-        <PricesTable
-          products={products}
-          vat={settings.vatPercent ?? DEFAULT_VAT_PERCENT}
-          adminRoute={payload.config.routes.admin}
-        />
+        <PricesTable products={products} vat={0} adminRoute={payload.config.routes.admin} />
       </Gutter>
     </DefaultTemplate>
   )

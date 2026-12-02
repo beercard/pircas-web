@@ -14,7 +14,6 @@ import {
 } from './options'
 import {
   DEFAULT_PRICE_RULES,
-  DEFAULT_VAT_PERCENT,
   effectiveNet,
   priceBreakdown,
   resolveRules,
@@ -32,7 +31,7 @@ export type ShopConfig = {
   enabled: boolean
   announcement: string | null
   rules: PriceRules
-  /** % de IVA que se suma a los precios cargados (0 = ya son finales). */
+  /** % que se suma a los precios cargados: 0, porque se cargan finales (IVA incluido). */
   vatPercent: number
   /** Plazo de entrega general (cada producto puede tener el suyo). */
   deliveryTime: string | null
@@ -98,12 +97,8 @@ export function toShopConfig(
     enabled: settings?.enabled !== false,
     announcement: settings?.announcement?.trim() || null,
     rules,
-    vatPercent:
-      typeof settings?.vatPercent === 'number' &&
-      settings.vatPercent >= 0 &&
-      settings.vatPercent <= 50
-        ? settings.vatPercent
-        : DEFAULT_VAT_PERCENT,
+    // Los precios del panel son finales (IVA incluido): no se suma nada.
+    vatPercent: 0,
     deliveryTime: settings?.deliveryTime?.trim() || null,
     shipping: shipping.length ? shipping : DEFAULT_SHIPPING,
     payments,
@@ -130,7 +125,7 @@ export type ShopProduct = {
   line: string | null
   image: { url: string; alt: string } | null
   colors: { value: ColorValue; label: string; hex: string }[]
-  /** Accesorios opcionales con su precio sin IVA. */
+  /** Accesorios opcionales con su precio. */
   accessories: { value: AccessoryValue; label: string; net: number }[]
   /** Promo por cantidad (2x1, 3x2, 2.ª unidad…). */
   promo: QuantityPromo | null
@@ -138,7 +133,7 @@ export type ShopProduct = {
   price: PriceBreakdown
   /** Tiene combinaciones con distinto precio (se muestra "desde"). */
   priceVaries: boolean
-  /** Precio sin IVA de medida única, con la oferta (0 si tiene medidas). */
+  /** Precio final de medida única, con la oferta (0 si tiene medidas). */
   net: number
   compareNet: number | null
   rules: PriceRules
@@ -147,7 +142,7 @@ export type ShopProduct = {
   measure: string | null
   /** Cantidad de medidas para elegir (0 = medida única). */
   measureCount: number
-  /** Combinaciones con su precio sin IVA. Solo viaja en la ficha del producto. */
+  /** Combinaciones con su precio. Solo viaja en la ficha del producto. */
   variants?: VariantRow[]
   /** Título del selector de opción (ej. "Reja"). */
   optionLabel: string | null

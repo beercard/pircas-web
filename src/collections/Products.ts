@@ -119,7 +119,7 @@ export const Products: CollectionConfig<'products'> = {
         {
           label: 'Precios y medidas',
           description:
-            'Precio, oferta, medidas, colores y accesorios. Cargá los precios sin IVA: la tienda los muestra finales. Para promos (2x1, 3x2, % de descuento) usá "Promociones" en el menú.',
+            'Precio, oferta, medidas, colores y accesorios. Cargá los precios finales, con IVA incluido: la tienda los muestra tal cual. Para promos (2x1, 3x2, % de descuento) usá "Promociones" en el menú.',
           fields: [
             {
               name: 'shop',
@@ -139,7 +139,7 @@ export const Products: CollectionConfig<'products'> = {
                   fields: [
                     {
                       name: 'price',
-                      label: 'Precio de lista (ARS, sin IVA)',
+                      label: 'Precio final (ARS)',
                       type: 'number',
                       min: 0,
                       index: true,
@@ -163,7 +163,7 @@ export const Products: CollectionConfig<'products'> = {
                     },
                     {
                       name: 'salePrice',
-                      label: 'Precio promocional (sin IVA)',
+                      label: 'Precio promocional (ARS)',
                       type: 'number',
                       min: 0,
                       admin: {
@@ -218,7 +218,7 @@ export const Products: CollectionConfig<'products'> = {
                     condition: (_, s) => Boolean(s?.enabled),
                     initCollapsed: false,
                     description:
-                      'Una fila por cada combinación que tiene precio propio: medida, color (si cambia el precio) y opción (por ejemplo "Reja 3/8" o "Con postigo"). Precios sin IVA (la tienda los muestra finales). El cliente elige la medida en la ficha del producto.',
+                      'Una fila por cada combinación que tiene precio propio: medida, color (si cambia el precio) y opción (por ejemplo "Reja 3/8" o "Con postigo"). Precios finales, con IVA incluido. El cliente elige la medida en la ficha del producto.',
                   },
                   fields: [
                     {
@@ -249,7 +249,7 @@ export const Products: CollectionConfig<'products'> = {
                         },
                         {
                           name: 'price',
-                          label: 'Precio (sin IVA)',
+                          label: 'Precio final',
                           type: 'number',
                           required: true,
                           min: 1,
@@ -353,7 +353,7 @@ export const Products: CollectionConfig<'products'> = {
                         },
                         {
                           name: 'price',
-                          label: 'Precio (ARS, sin IVA)',
+                          label: 'Precio final (ARS)',
                           type: 'number',
                           required: true,
                           min: 0,

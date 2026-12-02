@@ -68,18 +68,8 @@ export const ShopSettings: GlobalConfig = {
                 { name: 'validityDays', type: 'number', defaultValue: 7, admin: { hidden: true } },
               ],
             },
-            {
-              name: 'vatPercent',
-              label: '% de IVA que se suma a los precios',
-              type: 'number',
-              min: 0,
-              max: 50,
-              defaultValue: 21,
-              admin: {
-                description:
-                  'Los precios de los productos se cargan sin IVA; la tienda los muestra con el IVA incluido. Poné 0 si cargás los precios finales.',
-              },
-            },
+            // Ya no se usa: los precios se cargan finales, con IVA incluido.
+            { name: 'vatPercent', type: 'number', defaultValue: 0, admin: { hidden: true } },
             {
               name: 'thanksMessage',
               label: 'Mensaje de la página de gracias',

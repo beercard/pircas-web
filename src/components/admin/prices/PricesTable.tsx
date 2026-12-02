@@ -266,7 +266,7 @@ export function PricesTable({
             </header>
             <div className="pp__row pp__row--head" aria-hidden="true">
               <span>Medida</span>
-              <span>Precio sin IVA</span>
+              <span>Precio final</span>
               <span>Promocional</span>
               <span>En la tienda</span>
             </div>

@@ -1,7 +1,7 @@
 /**
  * Precios de la tienda (módulo puro: servidor, navegador y tests).
  *
- * Los precios se cargan sin IVA y SIEMPRE se muestran finales (IVA incluido). Cada producto
+ * Los precios se cargan finales (IVA incluido) y se muestran tal cual. Cada producto
  * tiene un precio de lista (tarjeta, en cuotas sin interés) y un precio con descuento pagando
  * por transferencia o en efectivo. El navegador muestra; el servidor recalcula todo.
  */
@@ -35,7 +35,7 @@ export function resolveRules(
   }
 }
 
-/** Precio final con IVA (los precios se cargan sin IVA). */
+/** Suma un porcentaje al precio (hoy 0: los precios se cargan finales). */
 export const withVat = (price: number, vatPercent: number) =>
   Math.round(price * (1 + Math.max(0, vatPercent) / 100))
 

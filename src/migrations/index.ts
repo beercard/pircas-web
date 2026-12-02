@@ -13,6 +13,7 @@ import * as migration_20261112_231345_proporcion_foto from './20261112_231345_pr
 import * as migration_20261118_022540_sucursales from './20261118_022540_sucursales';
 import * as migration_20261118_135430_botones_tienda from './20261118_135430_botones_tienda';
 import * as migration_20261130_213422_ecommerce from './20261130_213422_ecommerce';
+import * as migration_20261202_162131_precios_finales from './20261202_162131_precios_finales';
 
 export const migrations = [
   {
@@ -88,6 +89,11 @@ export const migrations = [
   {
     up: migration_20261130_213422_ecommerce.up,
     down: migration_20261130_213422_ecommerce.down,
-    name: '20261130_213422_ecommerce'
+    name: '20261130_213422_ecommerce',
+  },
+  {
+    up: migration_20261202_162131_precios_finales.up,
+    down: migration_20261202_162131_precios_finales.down,
+    name: '20261202_162131_precios_finales'
   },
 ];

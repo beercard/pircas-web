@@ -223,7 +223,7 @@ export interface Product {
      */
     colors?: ('blanco' | 'negro')[] | null;
     /**
-     * Una fila por cada combinación que tiene precio propio: medida, color (si cambia el precio) y opción (por ejemplo "Reja 3/8" o "Con postigo"). Precios sin IVA (la tienda los muestra finales). El cliente elige la medida en la ficha del producto.
+     * Una fila por cada combinación que tiene precio propio: medida, color (si cambia el precio) y opción (por ejemplo "Reja 3/8" o "Con postigo"). Precios finales, con IVA incluido. El cliente elige la medida en la ficha del producto.
      */
     variants?:
       | {
@@ -4449,9 +4449,6 @@ export interface ShopSetting {
   installments?: number | null;
   deliveryTime?: string | null;
   validityDays?: number | null;
-  /**
-   * Los precios de los productos se cargan sin IVA; la tienda los muestra con el IVA incluido. Poné 0 si cargás los precios finales.
-   */
   vatPercent?: number | null;
   thanksMessage?: string | null;
   /**
