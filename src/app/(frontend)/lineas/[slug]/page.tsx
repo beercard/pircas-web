@@ -18,7 +18,7 @@ import { Gallery } from '@/components/ui/Gallery'
 import { getProductLineBySlug, getProductLines, getProducts } from '@/lib/data/catalog'
 import { getSiteSettings } from '@/lib/data/globals'
 import { cn } from '@/lib/cn'
-import { fileUrl, toGalleryImages } from '@/lib/media'
+import { fileUrl, hasMediaImage, toGalleryImages } from '@/lib/media'
 import { pathFor, ROUTES } from '@/lib/routes'
 import { buildMetadata } from '@/lib/seo/metadata'
 import { getShopConfig, toShopProduct } from '@/lib/shop/config'
@@ -124,11 +124,20 @@ export default async function ProductLinePage({ params }: Props) {
           </h2>
           <div className="flex flex-col gap-[18px]">
             <RichText data={line.description} />
+            {line.idealFor?.trim() && (
+              <p className="text-[0.95rem] leading-relaxed whitespace-pre-line text-muted">
+                <strong className="font-semibold text-ink">Ideal para: </strong>
+                {line.idealFor.trim()}
+              </p>
+            )}
             <Facts facts={line.facts} className="mt-2" />
             {inShop > 0 && (
               <Link
                 href={shopHref}
-                className={cn(buttonVariants({ variant: 'dark' }), 'mt-3 self-start')}
+                className={cn(
+                  buttonVariants({ variant: 'dark' }),
+                  'mt-3 max-w-full self-start whitespace-normal sm:whitespace-nowrap',
+                )}
               >
                 Ver los {inShop} productos de la línea <span aria-hidden="true">→</span>
               </Link>
@@ -190,11 +199,11 @@ export default async function ProductLinePage({ params }: Props) {
               )}
             </div>
           )}
-          {(!!line.applications?.length || line.applicationImage) && (
+          {(!!line.applications?.length || hasMediaImage(line.applicationImage)) && (
             <div className="flex flex-col gap-[22px]">
               <h2 className="text-h3">Aplicaciones</h2>
               <Chips items={(line.applications ?? []).map((a) => ({ id: a.id, label: a.text }))} />
-              {line.applicationImage && typeof line.applicationImage === 'object' && (
+              {hasMediaImage(line.applicationImage) && (
                 <div className="relative mt-3 aspect-[16/10] overflow-hidden bg-stone">
                   <CmsImage
                     media={line.applicationImage}

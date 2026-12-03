@@ -2,6 +2,7 @@ import type { Metadata } from 'next'
 
 import type { Media } from '@/payload-types'
 import { getSeoDefaults, getSiteSettings } from '@/lib/data/globals'
+import { SHARE_VARIANTS, mediaVariant } from '@/lib/media'
 import { absoluteUrl } from '@/lib/routes'
 
 /** Grupo `meta` que agrega el plugin SEO a cada documento. */
@@ -34,9 +35,8 @@ type BuildArgs = {
 }
 
 const mediaUrl = (m: Media | number | null | undefined): string | null => {
-  if (!m || typeof m !== 'object') return null
-  const og = m.sizes?.og?.url
-  return absoluteUrl(og || m.url || '')
+  const file = mediaVariant(m, SHARE_VARIANTS)
+  return file ? absoluteUrl(file.url) : null
 }
 
 /** Construye la metadata de Next (title, description, canonical, OpenGraph, Twitter, robots). */

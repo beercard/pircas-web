@@ -66,7 +66,12 @@ export function ProductLineCard({
         className="flex flex-col overflow-hidden bg-stone transition-transform duration-300 hover:-translate-y-1"
       >
         <span className="relative block aspect-[16/10] overflow-hidden">
-          <CmsImage media={line.heroImage} fill sizes="(min-width: 768px) 45vw, 100vw" />
+          <CmsImage
+            media={line.heroImage}
+            fill
+            placeholder
+            sizes="(min-width: 768px) 45vw, 100vw"
+          />
         </span>
         <span className="flex flex-col gap-2 px-[22px] py-6">
           <span className="text-xl tracking-[-0.01em]">{line.name}</span>
@@ -86,6 +91,7 @@ export function ProductLineCard({
         <CmsImage
           media={line.heroImage}
           fill
+          placeholder
           priority={priority}
           sizes="(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw"
         />

@@ -26,6 +26,7 @@ export function ProductCard({
         <CmsImage
           media={product.featuredImage}
           fill
+          placeholder
           priority={priority}
           sizes="(min-width: 1280px) 340px, (min-width: 640px) 45vw, 100vw"
         />
@@ -56,7 +57,12 @@ export function ProductFeatureCard({ product, index }: { product: Product; index
   return (
     <article className="flex flex-col bg-stone">
       <div className="relative aspect-[5/4] overflow-hidden">
-        <CmsImage media={product.featuredImage} fill sizes="(min-width: 840px) 50vw, 100vw" />
+        <CmsImage
+          media={product.featuredImage}
+          fill
+          placeholder
+          sizes="(min-width: 840px) 50vw, 100vw"
+        />
         <span
           aria-hidden="true"
           className="absolute top-0 left-0 flex h-14 w-[92px] items-center justify-center bg-ink"

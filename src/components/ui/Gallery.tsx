@@ -15,6 +15,8 @@ export type GalleryImage = {
   focal?: string
   /** Proporción ancho/alto de la abertura que muestra (fotos de productos). */
   ratio?: number | null
+  /** SVG: se sirve tal cual (el optimizador de imágenes no los procesa). */
+  unoptimized?: boolean
 }
 
 /**
@@ -73,6 +75,7 @@ export function Gallery({
                 alt={img.alt}
                 fill
                 sizes={`(min-width: 1024px) 25vw, (min-width: 640px) 50vw, 100vw`}
+                unoptimized={img.unoptimized}
                 className="object-cover transition-transform duration-500 group-hover:scale-[1.03]"
                 style={img.focal ? { objectPosition: img.focal } : undefined}
               />
@@ -108,6 +111,7 @@ export function Gallery({
                     alt={current.alt}
                     fill
                     sizes="100vw"
+                    unoptimized={current.unoptimized}
                     className="object-contain"
                   />
                 </div>

@@ -1,7 +1,7 @@
 import { getProductCategories, getProducts } from '@/lib/data/catalog'
 import { getHeader, getSiteSettings } from '@/lib/data/globals'
 import type { CmsLink } from '@/lib/links'
-import { mediaSrc } from '@/lib/media'
+import { mediaVariant } from '@/lib/media'
 import { ROUTES } from '@/lib/routes'
 import { storeCategoryTree } from '@/lib/shop/catalog'
 import { getShopConfig, toShopProduct } from '@/lib/shop/config'
@@ -28,14 +28,16 @@ export async function SiteHeader() {
     external: false,
     newTab: false,
   }
-  const logo =
-    settings.logo && typeof settings.logo === 'object' && settings.logo.url
-      ? {
-          url: mediaSrc(settings.logo.url) ?? settings.logo.url,
-          width: settings.logo.width ?? 200,
-          height: settings.logo.height ?? 60,
-        }
-      : null
+  // Un tamaño generado alcanza para un logo de 48 px de alto (y no depende del original);
+  // los SVG no tienen tamaños y usan el original.
+  const logoFile = mediaVariant(settings.logo, ['mobile', 'tablet', 'desktop', 'original'])
+  const logo = logoFile
+    ? {
+        url: logoFile.url,
+        width: logoFile.width ?? 200,
+        height: logoFile.height ?? 60,
+      }
+    : null
   const tree = shop.enabled
     ? storeCategoryTree(
         categories,
@@ -50,7 +52,16 @@ export async function SiteHeader() {
     logo,
     announcement: shop.enabled ? shop.announcement : null,
   }
-  const site = <HeaderClient {...common} nav={withShop(nav, shop.enabled)} shop={shop.enabled} />
+  // Barra superior del sitio institucional: el cartel de la tienda o, si no hay, la bajada de
+  // marca de "Datos del negocio" (antes era un texto fijo que no se podía cambiar).
+  const site = (
+    <HeaderClient
+      {...common}
+      announcement={common.announcement || settings.tagline?.trim() || null}
+      nav={withShop(nav, shop.enabled)}
+      shop={shop.enabled}
+    />
+  )
   if (!shop.enabled) return site
   return (
     <SectionSwitch

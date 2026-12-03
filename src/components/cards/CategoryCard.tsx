@@ -16,6 +16,7 @@ export function CategoryCard({ category }: { category: ProductCategory }) {
       <CmsImage
         media={category.image}
         fill
+        placeholder
         sizes="(min-width: 1024px) 240px, (min-width: 640px) 33vw, 50vw"
         className="transition-transform duration-500 group-hover:scale-[1.04]"
       />

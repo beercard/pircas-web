@@ -9,7 +9,7 @@ import { buildRedirectMap, normalizePath } from '@/lib/redirects'
 import { pathFor } from '@/lib/routes'
 import { mergeAttribution, parseUtm } from '@/lib/utm'
 import { toEmbedUrl } from '@/lib/video'
-import { getWhatsAppConfig, normalizePhone, whatsappUrl } from '@/lib/whatsapp'
+import { getWhatsAppConfig, normalizePhone, phoneHref, whatsappUrl } from '@/lib/whatsapp'
 
 describe('rutas', () => {
   it('construye URLs públicas por colección', () => {
@@ -35,6 +35,15 @@ describe('WhatsApp', () => {
     expect(whatsappUrl(cfg)).toBe('https://wa.me/5493425903814?text=Hola%20Pircas')
     expect(whatsappUrl(cfg, '¿Precio?')).toBe('https://wa.me/5493425903814?text=%C2%BFPrecio%3F')
     expect(whatsappUrl({ number: null, defaultMessage: '' })).toBeNull()
+  })
+
+  it('llama al teléfono visible (no siempre al de WhatsApp)', () => {
+    // Misma línea que WhatsApp: número completo de WhatsApp.
+    expect(phoneHref('342-5903814', '5493425903814')).toBe('tel:+5493425903814')
+    // Otro número (ej: fijo del local): ese número, con +54.
+    expect(phoneHref('0342 4123456', '5493425903814')).toBe('tel:+543424123456')
+    expect(phoneHref('+54 342 412-3456', null)).toBe('tel:+543424123456')
+    expect(phoneHref('', '5493425903814')).toBeNull()
   })
 })
 

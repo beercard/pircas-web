@@ -6,6 +6,7 @@ import { Facts } from '@/components/ui/Facts'
 import { Section, isDark } from '@/components/ui/Section'
 import type { TextImageBlock as TextImageBlockData } from '@/payload-types'
 import { cn } from '@/lib/cn'
+import { hasMediaImage } from '@/lib/media'
 
 /**
  * Texto + imagen.
@@ -31,6 +32,8 @@ export function TextImageBlock(props: TextImageBlockData) {
   const dark = isDark(settings)
   const imageRight = imagePosition === 'right'
   const tone = settings?.background === 'muted' ? 'stone' : dark ? 'ink' : 'paper'
+  // Sin foto que mostrar (vacía, borrada o sin popular) el texto ocupa todo el ancho.
+  const showImage = hasMediaImage(image)
 
   const text = (
     <div className="flex flex-col gap-6">
@@ -78,14 +81,16 @@ export function TextImageBlock(props: TextImageBlockData) {
       <Section settings={settings}>
         <div className="container-site grid grid-cols-[repeat(auto-fit,minmax(min(100%,21.25rem),1fr))] items-center gap-[clamp(2rem,4vw,5rem)]">
           <div className={cn(imageRight ? 'order-1' : 'order-2')}>{text}</div>
-          <div
-            className={cn(
-              'relative aspect-[16/10] overflow-hidden bg-stone',
-              imageRight ? 'order-2' : 'order-1',
-            )}
-          >
-            <CmsImage media={image} fill sizes="(min-width: 1024px) 45vw, 100vw" />
-          </div>
+          {showImage && (
+            <div
+              className={cn(
+                'relative aspect-[16/10] overflow-hidden bg-stone',
+                imageRight ? 'order-2' : 'order-1',
+              )}
+            >
+              <CmsImage media={image} fill sizes="(min-width: 1024px) 45vw, 100vw" />
+            </div>
+          )}
         </div>
       </Section>
     )
@@ -98,27 +103,29 @@ export function TextImageBlock(props: TextImageBlockData) {
       defaultSpacing="none"
       className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,26.25rem),1fr))]"
     >
-      <div
-        className={cn(
-          'relative min-h-[27.5rem] overflow-hidden bg-stone',
-          imageRight ? 'md:order-2' : 'md:order-1',
-        )}
-      >
-        <CmsImage media={image} fill sizes="(min-width: 840px) 50vw, 100vw" />
-        {decoration && (
-          <DoorShape
-            mirrored
-            className={cn(
-              '-right-px -bottom-px w-[34%]',
-              settings?.background === 'dark'
-                ? 'text-ink'
-                : settings?.background === 'default'
-                  ? 'text-paper'
-                  : 'text-stone',
-            )}
-          />
-        )}
-      </div>
+      {showImage && (
+        <div
+          className={cn(
+            'relative min-h-[27.5rem] overflow-hidden bg-stone',
+            imageRight ? 'md:order-2' : 'md:order-1',
+          )}
+        >
+          <CmsImage media={image} fill sizes="(min-width: 840px) 50vw, 100vw" />
+          {decoration && (
+            <DoorShape
+              mirrored
+              className={cn(
+                '-right-px -bottom-px w-[34%]',
+                settings?.background === 'dark'
+                  ? 'text-ink'
+                  : settings?.background === 'default'
+                    ? 'text-paper'
+                    : 'text-stone',
+              )}
+            />
+          )}
+        </div>
+      )}
       <div
         className={cn(
           'flex flex-col justify-center px-gutter py-[clamp(3.25rem,7vw,7.5rem)]',

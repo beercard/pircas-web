@@ -1,6 +1,7 @@
 import Image from 'next/image'
 import Link from 'next/link'
 
+import { ImagePlaceholder } from '@/components/ui/ImagePlaceholder'
 import type { ShopProduct } from '@/lib/shop/config'
 import { pathFor } from '@/lib/routes'
 
@@ -19,7 +20,7 @@ export function ShopProductCard({
   return (
     <article className="group relative flex h-full flex-col border border-ink/10 bg-white transition-[border-color,box-shadow] duration-300 hover:border-ink/40 hover:shadow-float">
       <div className="relative aspect-[3/2] overflow-hidden bg-stone sm:aspect-[4/3]">
-        {product.image && (
+        {product.image ? (
           <Image
             src={product.image.url}
             alt=""
@@ -28,6 +29,8 @@ export function ShopProductCard({
             sizes="(min-width: 1280px) 300px, (min-width: 768px) 30vw, 50vw"
             className="object-cover transition-transform duration-500 group-hover:scale-[1.03]"
           />
+        ) : (
+          <ImagePlaceholder />
         )}
         <ProductBadges product={product} />
       </div>

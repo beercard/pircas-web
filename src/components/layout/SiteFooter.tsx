@@ -1,3 +1,4 @@
+import Image from 'next/image'
 import Link from 'next/link'
 
 import { TrackedAnchor } from '@/components/analytics/TrackedAnchor'
@@ -9,7 +10,8 @@ import { cn } from '@/lib/cn'
 import { getFooter, getSiteSettings } from '@/lib/data/globals'
 import type { CmsLink as CmsLinkData } from '@/lib/links'
 import { siteLocations } from '@/lib/locations'
-import { getWhatsAppConfig, whatsappUrl } from '@/lib/whatsapp'
+import { mediaVariant } from '@/lib/media'
+import { getWhatsAppConfig, phoneHref, whatsappUrl } from '@/lib/whatsapp'
 
 import { MobileTabBar } from './MobileTabBar'
 import { SectionSwitch } from './SectionSwitch'
@@ -71,6 +73,17 @@ export async function SiteFooter() {
     '{year}',
     String(new Date().getFullYear()),
   )
+  // Logo para fondo oscuro (Datos del negocio → Marca); sin cargar, el logotipo vectorial.
+  const logoFile = mediaVariant(settings.logoLight, ['mobile', 'tablet', 'desktop', 'original'])
+  const logoLight = logoFile
+    ? { url: logoFile.url, width: logoFile.width ?? 200, height: logoFile.height ?? 60 }
+    : null
+  const socials = [
+    { label: 'Instagram', href: settings.instagram },
+    { label: 'Facebook', href: settings.facebook },
+    { label: 'YouTube', href: settings.youtube },
+    { label: 'TikTok', href: settings.tiktok },
+  ].filter((s): s is { label: string; href: string } => /^https?:\/\//i.test(s.href?.trim() ?? ''))
 
   return (
     <>
@@ -80,12 +93,38 @@ export async function SiteFooter() {
         <div className="relative mx-auto grid max-w-site grid-cols-[repeat(auto-fit,minmax(min(100%,13rem),1fr))] gap-10">
           <div className="flex flex-col gap-[18px]">
             <Link href="/" aria-label={`${settings.brandName} — Inicio`} className="self-start">
-              <BrandLogo />
+              {logoLight ? (
+                <Image
+                  src={logoLight.url}
+                  alt={settings.brandName}
+                  width={logoLight.width}
+                  height={logoLight.height}
+                  className="h-10 w-auto"
+                />
+              ) : (
+                <BrandLogo />
+              )}
             </Link>
             {footer.about && (
               <p className="max-w-[30ch] text-[0.84rem] leading-relaxed font-normal text-white/75">
                 {footer.about}
               </p>
+            )}
+            {socials.length > 0 && (
+              <ul className="flex flex-wrap gap-x-4 gap-y-2 text-[0.72rem] tracking-[0.14em] uppercase">
+                {socials.map((s) => (
+                  <li key={s.label}>
+                    <a
+                      href={s.href.trim()}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="text-white hover:text-brand-soft"
+                    >
+                      {s.label}
+                    </a>
+                  </li>
+                ))}
+              </ul>
             )}
           </div>
 
@@ -127,7 +166,7 @@ export async function SiteFooter() {
             ))}
             {settings.phone && (
               <TrackedAnchor
-                href={`tel:+${(settings.whatsapp?.number ?? settings.phone).replace(/\D/g, '')}`}
+                href={phoneHref(settings.phone, settings.whatsapp?.number) ?? undefined}
                 event="phone_click"
                 params={{ location: 'footer' }}
                 className="text-white hover:text-brand-soft"

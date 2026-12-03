@@ -40,6 +40,7 @@ export function ProjectCard({
         <CmsImage
           media={project.coverImage}
           fill
+          placeholder
           priority={priority}
           sizes="(min-width: 1280px) 340px, (min-width: 640px) 45vw, 100vw"
         />

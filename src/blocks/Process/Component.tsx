@@ -5,6 +5,7 @@ import { Section, isDark } from '@/components/ui/Section'
 import { SectionHeading } from '@/components/ui/SectionHeading'
 import type { ProcessBlock as ProcessBlockData } from '@/payload-types'
 import { cn } from '@/lib/cn'
+import { hasMediaImage } from '@/lib/media'
 
 const pad = (n: number) => String(n).padStart(2, '0')
 
@@ -42,7 +43,7 @@ export function ProcessBlock({
               </p>
             )}
             <CmsLinks links={links} dark={dark} size="lg" />
-            {image && typeof image === 'object' && (
+            {hasMediaImage(image) && (
               <div className="relative mt-1.5 aspect-[16/10] overflow-hidden bg-stone">
                 <CmsImage media={image} fill sizes="(min-width: 1024px) 45vw, 100vw" />
               </div>

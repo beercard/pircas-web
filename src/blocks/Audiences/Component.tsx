@@ -6,6 +6,7 @@ import { SectionHeading } from '@/components/ui/SectionHeading'
 import type { AudiencesBlock as AudiencesBlockData } from '@/payload-types'
 import { cn } from '@/lib/cn'
 import type { CmsLink as CmsLinkData } from '@/lib/links'
+import { hasMediaImage } from '@/lib/media'
 
 /**
  * "Para quién": los dos ambientes del sitio (casas / obras y profesionales), lado a lado.
@@ -29,7 +30,7 @@ export function AudiencesBlock({ eyebrow, title, intro, items, settings }: Audie
                   dark ? 'on-dark bg-ink text-white' : 'bg-stone text-ink',
                 )}
               >
-                {item.image && (
+                {hasMediaImage(item.image) && (
                   <div className="relative aspect-[16/9] overflow-hidden">
                     <CmsImage media={item.image} fill sizes="(min-width: 900px) 45vw, 100vw" />
                   </div>

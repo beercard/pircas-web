@@ -17,7 +17,7 @@ import { collectionTag, globalTag, CACHE_TAGS } from '@/lib/cache-tags'
  */
 export function revalidate(tags: string[], req?: PayloadRequest): void {
   if (req?.context?.disableRevalidate) return
-  for (const tag of tags) {
+  for (const tag of new Set(tags)) {
     try {
       // `expire: 0` expira de inmediato: el editor ve el cambio en la siguiente visita.
       revalidateTag(tag, { expire: 0 })
@@ -29,8 +29,61 @@ export function revalidate(tags: string[], req?: PayloadRequest): void {
 }
 
 /**
+ * Contenido que guarda enlaces o relaciones populadas (título y slug) hacia otras colecciones:
+ * menú, footer, home, listados y páginas armadas con secciones. Si cambia el slug o el nombre
+ * de un producto/línea/proyecto/página, estos cachés quedarían con la URL vieja (→ 404).
+ */
+const LINK_HOLDERS = [
+  collectionTag('pages'),
+  globalTag('header'),
+  globalTag('footer'),
+  globalTag('homepage'),
+  globalTag('archive-pages'),
+]
+
+/** Globals que populan relaciones a una colección concreta. */
+const RELATED_GLOBALS: Record<string, string[]> = {
+  'product-lines': [globalTag('advisor')],
+  products: [globalTag('forms-settings')],
+  'product-categories': [globalTag('forms-settings')],
+}
+
+const LINKABLE = new Set([
+  'pages',
+  'products',
+  'product-lines',
+  'product-categories',
+  'projects',
+  'project-categories',
+])
+
+/** Etiquetas que invalida un cambio en la colección `slug`. */
+export function collectionRevalidationTags(slug: string, dependents: string[] = []): string[] {
+  return [
+    ...new Set([
+      collectionTag(slug),
+      ...dependents.map(collectionTag),
+      ...(LINKABLE.has(slug) ? LINK_HOLDERS : []),
+      ...(RELATED_GLOBALS[slug] ?? []),
+      CACHE_TAGS.sitemap,
+    ]),
+  ]
+}
+
+type WithStatus = { _status?: string | null } | null | undefined
+
+/**
+ * Un autoguardado de un borrador que nunca estuvo publicado (o que ya era borrador)
+ * no cambia nada de lo que ve el público: no hace falta vaciar el caché cada 800 ms.
+ * Publicar, despublicar y guardar sin borradores siempre revalidan.
+ */
+export const isDraftOnlyChange = (doc: WithStatus, previousDoc: WithStatus): boolean =>
+  doc?._status === 'draft' && previousDoc?._status !== 'published'
+
+/**
  * Hooks de revalidación para una colección. Además de su propia etiqueta,
- * invalida las colecciones que la muestran (ej: un producto aparece en líneas y proyectos).
+ * invalida las colecciones que la muestran (ej: un producto aparece en líneas y proyectos)
+ * y el contenido que la enlaza (menú, footer, home, páginas).
  */
 export function revalidateCollectionHooks(
   slug: string,
@@ -39,11 +92,11 @@ export function revalidateCollectionHooks(
   afterChange: CollectionAfterChangeHook[]
   afterDelete: CollectionAfterDeleteHook[]
 } {
-  const tags = [collectionTag(slug), ...dependents.map(collectionTag), CACHE_TAGS.sitemap]
+  const tags = collectionRevalidationTags(slug, dependents)
   return {
     afterChange: [
-      ({ doc, req }) => {
-        revalidate(tags, req)
+      ({ doc, previousDoc, req }) => {
+        if (!isDraftOnlyChange(doc, previousDoc)) revalidate(tags, req)
         return doc
       },
     ],
@@ -58,7 +111,7 @@ export function revalidateCollectionHooks(
 
 export const revalidateGlobalHook =
   (slug: string, extraTags: string[] = []): GlobalAfterChangeHook =>
-  ({ doc, req }) => {
-    revalidate([globalTag(slug), ...extraTags], req)
+  ({ doc, previousDoc, req }) => {
+    if (!isDraftOnlyChange(doc, previousDoc)) revalidate([globalTag(slug), ...extraTags], req)
     return doc
   }

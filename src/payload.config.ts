@@ -64,6 +64,16 @@ export default buildConfig({
       titleSuffix: ' — PIRCAS Admin',
       icons: [{ rel: 'icon', url: '/brand/favicon.png' }],
       robots: 'noindex, nofollow',
+      // Sin imagen OG dinámica (/api/og): esa ruta dibuja el ícono del panel sin el importMap
+      // (la API inicializa Payload sin él) y fallaba con "Cannot read properties of undefined
+      // (reading '@/components/admin/AdminIcon#AdminIcon')" cada vez que alguien compartía un
+      // enlace del panel. El panel no se indexa ni se comparte: no necesita imagen.
+      defaultOGImageType: 'off',
+      openGraph: {
+        siteName: 'PIRCAS Admin',
+        title: 'PIRCAS Admin',
+        description: 'Panel de autogestión de PIRCAS Aberturas.',
+      },
     },
     // Tema claro de marca (colores, tipografía y componentes: src/app/(payload)/custom.scss).
     theme: 'light',

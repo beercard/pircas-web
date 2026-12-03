@@ -10,7 +10,7 @@ import { getFormsSettings, getSiteSettings } from '@/lib/data/globals'
 import { turnstileSiteKey } from '@/lib/forms/turnstile'
 import type { CmsLink as CmsLinkData } from '@/lib/links'
 import { siteLocations } from '@/lib/locations'
-import { getWhatsAppConfig, whatsappUrl } from '@/lib/whatsapp'
+import { getWhatsAppConfig, phoneHref, whatsappUrl } from '@/lib/whatsapp'
 
 /** Datos del local + recuadro al cotizador + formulario de consulta. */
 export async function ContactBlock({ title, promo, showMap, form, settings }: ContactBlockData) {
@@ -57,7 +57,7 @@ export async function ContactBlock({ title, promo, showMap, form, settings }: Co
       label: 'Teléfono',
       value: (
         <TrackedAnchor
-          href={`tel:+${(site.whatsapp?.number ?? site.phone).replace(/\D/g, '')}`}
+          href={phoneHref(site.phone, site.whatsapp?.number) ?? undefined}
           event="phone_click"
           params={{ location: 'contact' }}
           className="hover:text-brand"

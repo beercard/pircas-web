@@ -33,3 +33,24 @@ export function whatsappUrl(config: WhatsAppConfig, message?: string | null): st
 /** Mensaje contextual para un producto o línea. */
 export const productWhatsAppMessage = (name: string) =>
   `Hola PIRCAS, quiero consultar por ${name}. ¿Me pueden pasar un presupuesto?`
+
+/**
+ * Enlace `tel:` del "Teléfono (visible)" de Datos del negocio. Antes se marcaba siempre el
+ * número de WhatsApp: si el teléfono visible era otro (ej: el fijo del local), la llamada
+ * iba a un número distinto del que se mostraba.
+ * - Con código de país (54…) se usa tal cual.
+ * - Si es la misma línea que WhatsApp, se usa el número completo de WhatsApp.
+ * - Si no, se le agrega +54 (Argentina) sin el 0 inicial.
+ */
+export function phoneHref(
+  phone: string | null | undefined,
+  whatsappNumber?: string | null,
+): string | null {
+  const digits = (phone ?? '').replace(/\D/g, '')
+  if (digits.length < 6) return null
+  if (digits.startsWith('54') && digits.length >= 12) return `tel:+${digits}`
+  const local = digits.replace(/^0+/, '')
+  const wa = (whatsappNumber ?? '').replace(/\D/g, '')
+  if (wa && wa.endsWith(local)) return `tel:+${wa}`
+  return `tel:+54${local}`
+}

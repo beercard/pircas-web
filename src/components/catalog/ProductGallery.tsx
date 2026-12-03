@@ -6,6 +6,7 @@ import Image from 'next/image'
 import { useCallback, useEffect, useRef, useState } from 'react'
 
 import type { GalleryImage } from '@/components/ui/Gallery'
+import { ImagePlaceholder } from '@/components/ui/ImagePlaceholder'
 import { cn } from '@/lib/cn'
 import { closestRatio } from '@/lib/shop/ratio'
 
@@ -39,7 +40,12 @@ export function ProductGallery({ images, name }: { images: GalleryImage[]; name:
     return () => window.removeEventListener(MEASURE_EVENT, onMeasure)
   }, [images, goTo])
 
-  if (!images.length) return <div className="aspect-[4/3] bg-stone" />
+  if (!images.length)
+    return (
+      <div className="relative aspect-[4/3]">
+        <ImagePlaceholder />
+      </div>
+    )
   const current = images[Math.min(active, images.length - 1)]
 
   return (
@@ -67,6 +73,7 @@ export function ProductGallery({ images, name }: { images: GalleryImage[]; name:
                 priority={i === 0}
                 loading={i === 0 ? undefined : 'lazy'}
                 sizes="(min-width: 1024px) 50vw, 100vw"
+                unoptimized={img.unoptimized}
                 className="object-cover"
                 style={img.focal ? { objectPosition: img.focal } : undefined}
               />
@@ -104,7 +111,14 @@ export function ProductGallery({ images, name }: { images: GalleryImage[]; name:
                   i === active ? 'border-brand' : 'border-transparent hover:border-ink/40',
                 )}
               >
-                <Image src={img.url} alt="" fill sizes="80px" className="object-cover" />
+                <Image
+                  src={img.url}
+                  alt=""
+                  fill
+                  sizes="80px"
+                  unoptimized={img.unoptimized}
+                  className="object-cover"
+                />
               </button>
             </li>
           ))}
@@ -134,6 +148,7 @@ export function ProductGallery({ images, name }: { images: GalleryImage[]; name:
                   alt={current.alt || name}
                   fill
                   sizes="180vw"
+                  unoptimized={current.unoptimized}
                   className="object-contain"
                 />
               </div>

@@ -1,4 +1,5 @@
 import type { Media, Product, SeoDefault, SiteSetting } from '@/payload-types'
+import { mediaVariant } from '@/lib/media'
 import { absoluteUrl, getSiteUrl } from '@/lib/routes'
 import { selectionPrice, type ShopProduct } from '@/lib/shop/selection'
 
@@ -6,8 +7,11 @@ import { selectionPrice, type ShopProduct } from '@/lib/shop/selection'
 
 type Json = Record<string, unknown>
 
-const img = (m: Media | number | null | undefined) =>
-  m && typeof m === 'object' && m.url ? absoluteUrl(m.url) : undefined
+/** Foto sin recorte (tamaño generado más grande; el original solo si no hay tamaños). */
+const img = (m: Media | number | null | undefined) => {
+  const file = mediaVariant(m)
+  return file ? absoluteUrl(file.url) : undefined
+}
 
 const compact = <T extends Json>(obj: T): T =>
   Object.fromEntries(

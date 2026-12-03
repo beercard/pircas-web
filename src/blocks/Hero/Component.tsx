@@ -4,6 +4,7 @@ import { Breadcrumbs } from '@/components/ui/Breadcrumbs'
 import { CmsImage } from '@/components/ui/CmsImage'
 import { Section } from '@/components/ui/Section'
 import type { HeroBlock as HeroBlockData } from '@/payload-types'
+import { hasMediaImage } from '@/lib/media'
 import type { Crumb } from '@/lib/seo/jsonld'
 
 import type { BlockContext } from '../types'
@@ -32,7 +33,7 @@ export function HeroBlock({
 }: Props) {
   const Heading = isFirst ? 'h1' : 'h2'
   const crumbs: Crumb[] | null = showBreadcrumbs && breadcrumbs?.length ? breadcrumbs : null
-  const hasImage = Boolean(image && typeof image === 'object')
+  const hasImage = hasMediaImage(image)
 
   if (variant === 'fullBleed' && hasImage) {
     return (

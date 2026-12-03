@@ -2,7 +2,7 @@ import type { Media, Payment, Product, ShopSetting } from '@/payload-types'
 import { getPaymentSettings, getShopSettings } from '@/lib/data/globals'
 import { isPopulated } from '@/lib/data/populated'
 import { getPromotions } from '@/lib/data/promotions'
-import { mediaSrc } from '@/lib/media'
+import { CARD_VARIANTS, mediaVariant } from '@/lib/media'
 
 import { isMercadoPagoConnected } from './mercadopago'
 import {
@@ -226,7 +226,8 @@ export function toShopProduct(
   const shop = p.shop!
   const img = p.featuredImage as Media | number | null | undefined
   const media = img && typeof img === 'object' ? img : null
-  const thumb = media?.sizes?.card?.url || media?.url
+  // Recorte 4:3 de tarjeta y, si no existe (fotos chicas), otro tamaño; el original al final.
+  const thumb = mediaVariant(media, CARD_VARIANTS)?.url
   const category = isPopulated(p.category) ? p.category : null
   const line = isPopulated(p.line) ? p.line : null
   const promo = promoFor(config.promos, {
@@ -270,7 +271,7 @@ export function toShopProduct(
     categorySlug: category?.slug ?? null,
     lineSlug: line?.slug ?? null,
     line: line?.name ?? null,
-    image: thumb ? { url: mediaSrc(thumb) ?? thumb, alt: media?.alt || p.name } : null,
+    image: thumb ? { url: thumb, alt: media?.alt || p.name } : null,
     colors,
     accessories,
     promo: promo?.quantity ?? null,

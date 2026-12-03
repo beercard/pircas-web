@@ -11,6 +11,7 @@ import { SiteHeader } from '@/components/layout/SiteHeader'
 import { JsonLd } from '@/components/seo/JsonLd'
 import { ShopLabelsProvider } from '@/components/shop/ShopLabels'
 import { isDraftMode } from '@/lib/data/client'
+import { mediaVariant } from '@/lib/media'
 import { getSeoDefaults, getShopSettings, getSiteSettings } from '@/lib/data/globals'
 import { getSiteUrl } from '@/lib/routes'
 import { resolveShopLabels } from '@/lib/shop/labels'
@@ -32,15 +33,23 @@ export const dynamic = 'force-dynamic'
 
 export async function generateMetadata(): Promise<Metadata> {
   const [seo, settings] = await Promise.all([getSeoDefaults(), getSiteSettings()])
+  // Tamaños sin recorte antes que el original (por si el original quedó dañado).
   const favicon =
-    settings.favicon && typeof settings.favicon === 'object' ? settings.favicon.url : null
+    mediaVariant(settings.favicon, ['mobile', 'tablet', 'desktop', 'original'])?.url ?? null
   return {
     metadataBase: new URL(getSiteUrl()),
     title: { default: seo.defaultTitle, template: seo.titleTemplate || `%s | ${seo.siteName}` },
     description: seo.defaultDescription,
     applicationName: seo.siteName,
     formatDetection: { telephone: false },
-    icons: favicon ? { icon: favicon, apple: favicon } : undefined,
+    // El favicon del panel (Datos del negocio → Marca) o el de la marca. No usar los archivos
+    // app/icon.png / app/apple-icon.png: tienen prioridad sobre esto y anulaban el del panel.
+    icons: favicon
+      ? { icon: favicon, apple: favicon }
+      : {
+          icon: { url: '/brand/icon.png', type: 'image/png', sizes: '64x64' },
+          apple: { url: '/brand/apple-icon.png', type: 'image/png', sizes: '180x180' },
+        },
     robots: seo.noindexSite ? { index: false, follow: false } : undefined,
   }
 }

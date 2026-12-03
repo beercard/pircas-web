@@ -17,7 +17,7 @@ import { Facts } from '@/components/ui/Facts'
 import { getProductBySlug, getProducts } from '@/lib/data/catalog'
 import { getSiteSettings } from '@/lib/data/globals'
 import { isPopulated } from '@/lib/data/populated'
-import { toGalleryImages } from '@/lib/media'
+import { hasMediaImage, toGalleryImages } from '@/lib/media'
 import { pathFor, ROUTES } from '@/lib/routes'
 import { productJsonLd } from '@/lib/seo/jsonld'
 import { productSeoDescription, productSeoTitle } from '@/lib/seo/describe'
@@ -93,7 +93,9 @@ export default async function ProductPage({ params }: Props) {
     ? [`${pickupOption.label} gratis.`, pickupOption.description].filter(Boolean).join(' ')
     : null
   const hasApplications = Boolean(
-    product.applicationsIntro || product.applications?.length || product.applicationImage,
+    product.applicationsIntro ||
+    product.applications?.length ||
+    hasMediaImage(product.applicationImage),
   )
   const crumbs = [
     { name: 'Tienda', path: ROUTES.shop },
@@ -187,7 +189,7 @@ export default async function ProductPage({ params }: Props) {
                 items={(product.applications ?? []).map((a) => ({ id: a.id, label: a.text }))}
               />
             </div>
-            {product.applicationImage && typeof product.applicationImage === 'object' && (
+            {hasMediaImage(product.applicationImage) && (
               <div className="relative aspect-[16/11] overflow-hidden">
                 <CmsImage
                   media={product.applicationImage}

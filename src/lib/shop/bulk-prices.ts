@@ -72,6 +72,8 @@ export const bulkPricesEndpoint: Omit<Endpoint, 'root'> = {
           overrideAccess: false,
           user: req.user,
           req,
+          // Solo cambian precios: no rehacer la marca de agua de las fotos (lento con muchos productos).
+          context: { skipWatermark: true },
         })
         saved.push(change.id)
       } catch (err) {
