@@ -73,8 +73,11 @@ const RASTER = ['image/jpeg', 'image/png', 'image/webp', 'image/avif']
 
 async function originalBytes(media: MediaDoc): Promise<Buffer | null> {
   if (media.url && /^https?:\/\//.test(media.url)) {
-    const res = await fetch(media.url)
-    return res.ok ? Buffer.from(await res.arrayBuffer()) : null
+    const res = await fetch(media.url, { cache: 'no-store' })
+    if (!res.ok) return null
+    const buf = Buffer.from(await res.arrayBuffer())
+    // Un original vacío no se puede marcar (se repara aparte); no se toca.
+    return buf.length ? buf : null
   }
   if (!media.filename) return null
   const dir = process.env.MEDIA_DIR || path.resolve(process.cwd(), 'public/media')

@@ -5,6 +5,7 @@ import { anyone, authenticated } from '@/access'
 import { revalidate } from '@/hooks/revalidate'
 import { CACHE_TAGS } from '@/lib/cache-tags'
 import { altFromFilename } from '@/lib/media-alt'
+import { loadClientUploadBuffer } from '@/lib/media/client-upload-buffer'
 
 /** Formato de salida de los tamaños generados: WebP de buena calidad. */
 const webp = { format: 'webp' as const, options: { quality: 80 } }
@@ -106,6 +107,8 @@ export const Media: CollectionConfig = {
   },
   hooks: {
     beforeChange: [
+      // Subidas directas desde el navegador: evita que el original quede en 0 bytes.
+      loadClientUploadBuffer,
       // Texto alternativo automático si quedó vacío (subidas rápidas y carga masiva).
       ({ data, originalDoc }) => {
         if (!data.alt?.trim()) data.alt = altFromFilename(data.filename ?? originalDoc?.filename)
