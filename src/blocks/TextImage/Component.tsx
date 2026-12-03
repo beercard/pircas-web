@@ -115,7 +115,8 @@ export function TextImageBlock(props: TextImageBlockData) {
             <DoorShape
               mirrored
               className={cn(
-                '-right-px -bottom-px w-[34%]',
+                // Translúcida: deja ver la foto a través (no un recorte liso).
+                '-right-px -bottom-px w-[34%] opacity-50',
                 settings?.background === 'dark'
                   ? 'text-ink'
                   : settings?.background === 'default'

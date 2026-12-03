@@ -118,7 +118,7 @@ export function HeroBlock({
                 priority={isFirst}
                 sizes="(min-width: 1440px) 1296px, 100vw"
               />
-              <DoorShape className="bottom-0 left-0 max-h-full w-[22%] text-paper" />
+              <DoorShape className="bottom-0 left-0 max-h-full w-[22%] text-paper opacity-50" />
             </div>
           )}
         </div>
