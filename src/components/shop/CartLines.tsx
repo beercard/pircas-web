@@ -4,6 +4,7 @@ import { Trash2 } from 'lucide-react'
 import Image from 'next/image'
 import Link from 'next/link'
 
+import { ImagePlaceholder } from '@/components/ui/ImagePlaceholder'
 import { cn } from '@/lib/cn'
 import { pathFor } from '@/lib/routes'
 import { variantText } from '@/lib/shop/options'
@@ -61,7 +62,7 @@ export function CartLines({
               tabIndex={-1}
               aria-hidden="true"
             >
-              {line.product.image && (
+              {line.product.image ? (
                 <Image
                   src={line.product.image.url}
                   alt=""
@@ -69,6 +70,8 @@ export function CartLines({
                   sizes="96px"
                   className="object-cover"
                 />
+              ) : (
+                <ImagePlaceholder />
               )}
             </Link>
             <div className="flex min-w-0 flex-1 flex-col gap-1.5">

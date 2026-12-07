@@ -9,7 +9,7 @@ import { trackEcommerce } from '@/lib/analytics/track'
 import { cn } from '@/lib/cn'
 import { ROUTES } from '@/lib/routes'
 import type { ShopConfig } from '@/lib/shop/config'
-import { formatPrice, orderTotals } from '@/lib/shop/pricing'
+import { cashLabel, formatPrice, orderTotals } from '@/lib/shop/pricing'
 
 import {
   cart,
@@ -85,7 +85,8 @@ export function CartPage({ config }: { config: ShopConfig }) {
 
   const priced = cartPricedLines(lines)
   const list = orderTotals(priced, 'mercadopago')
-  const transfer = orderTotals(priced, 'transfer')
+  // Precio con el descuento en efectivo (y por transferencia si la tienda lo habilita).
+  const cash = orderTotals(priced, 'cash')
   const blocked = lines.some((l) => l.issue)
   const cta = (
     <Link
@@ -122,10 +123,10 @@ export function CartPage({ config }: { config: ShopConfig }) {
               {formatPrice(list.installmentAmount)}
             </li>
           )}
-          {transfer.total < list.total && (
+          {cash.total < list.total && (
             <li className="text-success">
-              <span className="font-semibold">{formatPrice(transfer.total)}</span> pagando por
-              transferencia
+              <span className="font-semibold">{formatPrice(cash.total)}</span> pagando{' '}
+              {cashLabel(lines[0].unit)}
             </li>
           )}
         </ul>

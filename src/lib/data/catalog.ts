@@ -53,7 +53,8 @@ export const getProductCategories = cache(async (ids?: number[]): Promise<Produc
         where: ids?.length ? { id: { in: ids } } : undefined,
         sort: 'order',
         depth: 1,
-        limit: 50,
+        // Dos niveles (categoría → subcategorías): son varias decenas.
+        limit: 300,
         ...readOptions(draft),
       })
       return docs

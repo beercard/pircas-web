@@ -142,7 +142,7 @@ export function QuoteDocument({
             {transfer < total && (
               <tr className="bg-ink text-white">
                 <td className="px-3 py-2.5 font-semibold whitespace-nowrap">
-                  Transferencia o efectivo
+                  Pago en efectivo
                   <span className="block text-[8pt] font-normal opacity-80">
                     Ahorrás {formatPrice(total - transfer)}
                   </span>

@@ -4,6 +4,7 @@ import Image from 'next/image'
 import Link from 'next/link'
 import { useEffect, useState } from 'react'
 
+import { ImagePlaceholder } from '@/components/ui/ImagePlaceholder'
 import { pathFor } from '@/lib/routes'
 import { formatPrice } from '@/lib/shop/pricing'
 
@@ -46,8 +47,10 @@ export function RecentlyViewed({ current }: { current: Item }) {
                 className="flex h-full flex-col border border-ink/10 bg-white hover:border-ink/40"
               >
                 <span className="relative block aspect-[4/3] bg-stone">
-                  {i.image && (
+                  {i.image ? (
                     <Image src={i.image} alt="" fill sizes="176px" className="object-cover" />
+                  ) : (
+                    <ImagePlaceholder />
                   )}
                 </span>
                 <span className="flex flex-col gap-1 p-2.5">

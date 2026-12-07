@@ -10,21 +10,18 @@ import { Breadcrumbs } from '@/components/ui/Breadcrumbs'
 import { buttonVariants } from '@/components/ui/button-variants'
 import { WhatsAppIcon } from '@/components/ui/WhatsAppIcon'
 import { cn } from '@/lib/cn'
-import { getProductCategories, getProductLines, getProducts } from '@/lib/data/catalog'
+import { getProductCategories, getProducts, parentCategoryId } from '@/lib/data/catalog'
 import { getSiteSettings } from '@/lib/data/globals'
 import { ROUTES } from '@/lib/routes'
 import { buildMetadata } from '@/lib/seo/metadata'
 import { categoryIds, storeCategoryTree, type CategoryNode } from '@/lib/shop/catalog'
 import { getShopConfig, toShopProduct, type ShopProduct } from '@/lib/shop/config'
-import { COLORS } from '@/lib/shop/options'
 import { formatPrice } from '@/lib/shop/pricing'
 import { matchesSearch } from '@/lib/shop/search'
 import { getWhatsAppConfig, whatsappUrl } from '@/lib/whatsapp'
 
 type Search = {
   categoria?: string
-  linea?: string
-  color?: string
   oferta?: string
   min?: string
   max?: string
@@ -50,6 +47,14 @@ const num = (v: unknown) => {
 export async function generateMetadata({ searchParams }: Props): Promise<Metadata> {
   const [sp, categories] = await Promise.all([searchParams, getProductCategories()])
   const category = categories.find((c) => c.slug === sp.categoria) ?? null
+  // Las subcategorías repiten nombres ("Modena", "Con vidrio"): se nombran con su categoría.
+  const parentId = category ? parentCategoryId(category) : null
+  const parent = parentId ? categories.find((c) => c.id === parentId) : null
+  const categoryName = category
+    ? parent
+      ? `${parent.name} ${category.name.toLowerCase()}`
+      : category.name
+    : null
   // Solo la tienda y sus categorías se indexan; búsqueda, filtros y orden son variantes.
   const filtered = Object.entries(sp).some(
     ([k, v]) => v && k !== 'categoria' && !(k === 'orden' && v === 'destacados'),
@@ -58,14 +63,14 @@ export async function generateMetadata({ searchParams }: Props): Promise<Metadat
     path: ROUTES.shop,
     canonicalPath: category ? `${ROUTES.shop}?categoria=${category.slug}` : ROUTES.shop,
     noIndex: filtered,
-    title: category
-      ? `${category.name}: precios y compra online`
+    title: categoryName
+      ? `${categoryName}: precios y compra online`
       : 'Tienda online de aberturas de aluminio',
-    description: category
-      ? `Comprá ${category.name.toLowerCase()} online con precio final, cuotas sin interés y descuento por transferencia. ${category.description ?? ''}`
+    description: categoryName
+      ? `Comprá ${categoryName.toLowerCase()} online con precio final, cuotas sin interés y descuento en efectivo. ${category?.description ?? ''}`
           .trim()
           .slice(0, 158)
-      : 'Comprá online ventanas, puertas, mamparas y rejas directo de fábrica: precio final, cuotas sin interés, descuento por transferencia y retiro o envío.',
+      : 'Comprá online ventanas, puertas, mamparas y rejas directo de fábrica: precio final, cuotas sin interés, descuento en efectivo y retiro o envío.',
   })
 }
 
@@ -87,11 +92,11 @@ export default async function ShopPage({ searchParams }: Props) {
   const raw = await searchParams
   const sp: Search = Object.fromEntries(Object.entries(raw).map(([k, v]) => [k, one(v)])) as Search
   const search = sp.q?.trim().slice(0, 80) || undefined
-  const [config, categories, lines, docs, site] = await Promise.all([
+  const [config, categories, docs, site] = await Promise.all([
     getShopConfig(),
     getProductCategories(),
-    getProductLines(),
-    getProducts({ shop: true, limit: 300 }),
+    // Un producto por medida: el catálogo completo puede tener cientos de productos.
+    getProducts({ shop: true, limit: 2000 }),
     getSiteSettings(),
   ])
   // Tienda cerrada: queda el catálogo sin compra.
@@ -117,12 +122,6 @@ export default async function ShopPage({ searchParams }: Props) {
     (p) => !scope || (p.categoryId !== null && scope.includes(p.categoryId)),
   )
 
-  const usedLines = lines.filter((l) => inScope.some((p) => p.lineSlug === l.slug))
-  const line = lines.find((l) => l.slug === sp.linea) ?? null
-  const usedColors = COLORS.filter((c) =>
-    inScope.some((p) => p.colors.some((x) => x.value === c.value)),
-  )
-  const color = usedColors.find((c) => c.value === sp.color) ?? null
   const onOffer = (p: ShopProduct) => p.price.offPercent > 0 || p.promo !== null
   const offers = inScope.filter(onOffer).length
   const offer = sp.oferta === '1' && offers > 0
@@ -133,11 +132,7 @@ export default async function ShopPage({ searchParams }: Props) {
   const products = sortProducts(
     inScope.filter(
       (p) =>
-        (!line || p.lineSlug === line.slug) &&
-        (!color || p.colors.some((c) => c.value === color.value)) &&
-        (!offer || onOffer(p)) &&
-        (!min || p.price.list >= min) &&
-        (!max || p.price.list <= max),
+        (!offer || onOffer(p)) && (!min || p.price.list >= min) && (!max || p.price.list <= max),
     ),
     order,
   )
@@ -155,8 +150,6 @@ export default async function ShopPage({ searchParams }: Props) {
   }
   const applied: { label: string; href: string }[] = [
     ...(search ? [{ label: `“${search}”`, href: hrefWith({ q: undefined }) }] : []),
-    ...(line ? [{ label: `Línea ${line.name}`, href: hrefWith({ linea: undefined }) }] : []),
-    ...(color ? [{ label: color.label, href: hrefWith({ color: undefined }) }] : []),
     ...(offer ? [{ label: 'En oferta', href: hrefWith({ oferta: undefined }) }] : []),
     ...(min || max
       ? [
@@ -175,9 +168,9 @@ export default async function ShopPage({ searchParams }: Props) {
 
   const title = search
     ? `Resultados para “${search}”`
-    : (activeSub?.name ??
-      activeTop?.name ??
-      (line ? `Línea ${line.name}` : offer ? 'Ofertas' : 'Todos los productos'))
+    : activeTop && activeSub
+      ? `${activeTop.name} · ${activeSub.name}`
+      : (activeTop?.name ?? (offer ? 'Ofertas' : 'Todos los productos'))
   const wa = whatsappUrl(
     getWhatsAppConfig(site),
     'Hola PIRCAS, necesito una abertura en una medida especial. ¿Me pasan el precio?',
@@ -251,7 +244,7 @@ export default async function ShopPage({ searchParams }: Props) {
 
       <form action={ROUTES.shop}>
         <span className={label}>Precio</span>
-        {hidden(['categoria', 'linea', 'color', 'oferta', 'orden', 'q'])}
+        {hidden(['categoria', 'oferta', 'orden', 'q'])}
         <div className="flex items-center gap-2">
           {(
             [
@@ -278,59 +271,6 @@ export default async function ShopPage({ searchParams }: Props) {
           </button>
         </div>
       </form>
-
-      {usedLines.length > 1 && (
-        <div>
-          <span className={label}>Línea</span>
-          {usedLines.map((l) => {
-            const active = line?.id === l.id
-            return (
-              <Link
-                key={l.id}
-                href={hrefWith({ linea: active ? undefined : (l.slug ?? undefined) })}
-                aria-current={active ? 'true' : undefined}
-                className={option(active)}
-              >
-                {l.name}
-                <span className="text-xs font-normal text-muted">
-                  {inScope.filter((p) => p.lineSlug === l.slug).length}
-                </span>
-              </Link>
-            )
-          })}
-        </div>
-      )}
-
-      {usedColors.length > 1 && (
-        <div>
-          <span className={label}>Color</span>
-          <div className="flex flex-wrap gap-2">
-            {usedColors.map((c) => {
-              const active = color?.value === c.value
-              return (
-                <Link
-                  key={c.value}
-                  href={hrefWith({ color: active ? undefined : c.value })}
-                  aria-current={active ? 'true' : undefined}
-                  className={cn(
-                    'flex min-h-10 items-center gap-2 border px-3 text-sm',
-                    active
-                      ? 'border-brand bg-brand-tint font-semibold'
-                      : 'border-line-strong font-normal',
-                  )}
-                >
-                  <span
-                    aria-hidden="true"
-                    className="size-4 rounded-full border border-ink/25"
-                    style={{ backgroundColor: c.hex }}
-                  />
-                  {c.label}
-                </Link>
-              )
-            })}
-          </div>
-        </div>
-      )}
     </div>
   )
 

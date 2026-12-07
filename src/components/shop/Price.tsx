@@ -1,8 +1,8 @@
 import { cn } from '@/lib/cn'
 import type { ShopProduct } from '@/lib/shop/config'
-import { formatPrice, type PriceBreakdown } from '@/lib/shop/pricing'
+import { cashLabel, formatPrice, type PriceBreakdown } from '@/lib/shop/pricing'
 
-/** Precio de la ficha: anterior tachado + % OFF, precio final, cuotas y transferencia. */
+/** Precio de la ficha: anterior tachado + % OFF, precio final, cuotas y precio en efectivo. */
 export function PriceBlock({ price }: { price: PriceBreakdown }) {
   return (
     <div className="flex flex-col gap-1.5">
@@ -30,8 +30,7 @@ export function PriceBlock({ price }: { price: PriceBreakdown }) {
       )}
       {price.transfer < price.list && (
         <p className="text-lg font-semibold text-success">
-          {formatPrice(price.transfer)}{' '}
-          <span className="font-normal">con transferencia o efectivo</span>
+          {formatPrice(price.transfer)} <span className="font-normal">{cashLabel(price)}</span>
         </p>
       )}
     </div>
@@ -61,16 +60,19 @@ export function CardPrice({ price, from }: { price: PriceBreakdown; from?: boole
         {formatPrice(price.list)}
       </p>
       {price.installments > 1 && (
-        <p className={cn(small, 'text-ink')}>
-          <span className="sm:hidden">{price.installments}x</span>
-          <span className="max-sm:hidden">{price.installments} cuotas de</span>{' '}
-          <span className="font-semibold">{formatPrice(price.installmentAmount)}</span> sin interés
+        // Puede ocupar dos renglones en la grilla del celular; el monto nunca se corta.
+        <p className={cn(small, 'leading-[1.35] whitespace-normal text-ink')}>
+          {price.installments} cuotas de{' '}
+          <span className="font-semibold whitespace-nowrap">
+            {formatPrice(price.installmentAmount)}
+          </span>{' '}
+          sin interés
         </p>
       )}
       {price.transfer < price.list && (
-        <p className={cn(small, 'text-success')}>
-          <span className="font-semibold">{formatPrice(price.transfer)}</span>
-          <span className="max-sm:hidden"> con</span> transferencia
+        <p className={cn(small, 'leading-[1.35] whitespace-normal text-success')}>
+          <span className="font-semibold whitespace-nowrap">{formatPrice(price.transfer)}</span> en
+          efectivo
         </p>
       )}
     </div>

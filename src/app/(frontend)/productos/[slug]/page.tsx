@@ -42,23 +42,20 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   })
 }
 
-/** Agrupa las especificaciones técnicas por "grupo" → un panel desplegable por grupo. */
-function specPanels(
-  specs: { label: string; value: string; group?: string | null; id?: string | null }[],
-) {
-  const groups = new Map<string, typeof specs>()
-  for (const s of specs) {
-    const key = s.group?.trim() || 'Características técnicas'
-    groups.set(key, [...(groups.get(key) ?? []), s])
-  }
-  return [...groups.entries()]
-}
-
 export default async function ProductPage({ params }: Props) {
   const product = await getProductBySlug((await params).slug)
   if (!product) notFound()
 
-  const [site, shopConfig, related] = await Promise.all([
+  // "También te puede interesar": los elegidos en el panel (o por la importación) y, si no
+  // hay, los de la misma categoría. Se leen aparte para traer solo los publicados.
+  const pickedIds = [
+    ...new Set(
+      (product.relatedProducts ?? [])
+        .map((r) => (typeof r === 'number' ? r : r?.id))
+        .filter((id): id is number => typeof id === 'number' && id !== product.id),
+    ),
+  ]
+  const [site, shopConfig, sameCategory, picked] = await Promise.all([
     getSiteSettings(),
     getShopConfig(),
     getProducts({
@@ -66,22 +63,29 @@ export default async function ProductPage({ params }: Props) {
       excludeId: product.id,
       limit: 24,
     }),
+    pickedIds.length ? getProducts({ ids: pickedIds, limit: pickedIds.length }) : [],
   ])
   const category = isPopulated(product.category) ? product.category : null
+  const parentCategory = category && isPopulated(category.parent) ? category.parent : null
   const shopProduct = shopConfig.enabled ? toShopProduct(product, shopConfig, { full: true }) : null
   const line = isPopulated(product.line) ? product.line : null
   const path = pathFor('products', product.slug)
 
   const images = toGalleryImages([product.featuredImage, ...(product.gallery ?? [])])
-  const panels = [
-    ...specPanels(product.technicalSpecifications ?? []).map(([title, rows]) => ({ title, rows })),
-    ...(site.productInfoPanels ?? []).map((p) => ({ title: p.title, rows: p.rows ?? [] })),
-  ].filter((p) => p.rows.length)
+  // La ficha técnica del producto ya no se muestra (queda la descripción); sí los paneles
+  // generales del sitio (garantía, envíos…).
+  const panels = (site.productInfoPanels ?? [])
+    .map((p) => ({ title: p.title, rows: p.rows ?? [] }))
+    .filter((p) => p.rows.length)
 
   const wa = getWhatsAppConfig(site)
-  const relatedShop = shopConfig.enabled
-    ? related.flatMap((p) => toShopProduct(p, shopConfig) ?? []).slice(0, 8)
-    : []
+  // En el orden en que se cargaron.
+  const pickedInOrder = pickedIds.flatMap((id) => picked.find((p) => p.id === id) ?? [])
+  const toShop = (list: typeof sameCategory) =>
+    shopConfig.enabled ? list.flatMap((p) => toShopProduct(p, shopConfig) ?? []).slice(0, 8) : []
+  const pickedShop = toShop(pickedInOrder)
+  const related = pickedShop.length || pickedInOrder.length ? pickedInOrder : sameCategory
+  const relatedShop = pickedShop.length ? pickedShop : toShop(sameCategory)
   const deliveryOption = shopConfig.shipping.find((m) => m.type === 'delivery')
   const pickupOption = shopConfig.shipping.find((m) => m.type === 'pickup')
   const shippingNote = deliveryOption
@@ -99,6 +103,9 @@ export default async function ProductPage({ params }: Props) {
   )
   const crumbs = [
     { name: 'Tienda', path: ROUTES.shop },
+    ...(parentCategory
+      ? [{ name: parentCategory.name, path: pathFor('product-categories', parentCategory.slug) }]
+      : []),
     ...(category
       ? [{ name: category.name, path: pathFor('product-categories', category.slug) }]
       : []),
@@ -122,7 +129,10 @@ export default async function ProductPage({ params }: Props) {
             <div className="flex min-w-0 flex-col gap-4 lg:col-start-2 lg:row-span-2 lg:row-start-1">
               {(category || line) && (
                 <p className="text-sm font-normal text-muted">
-                  {[category?.name, line?.name].filter(Boolean).join(' · ')}
+                  {/* Categoría principal y subcategoría: "Puerta balcón › Modena". */}
+                  {[[parentCategory?.name, category?.name].filter(Boolean).join(' › '), line?.name]
+                    .filter(Boolean)
+                    .join(' · ')}
                 </p>
               )}
               <h1 className="text-[clamp(1.375rem,1.1rem+1.2vw,2.125rem)] leading-tight tracking-[-0.02em]">

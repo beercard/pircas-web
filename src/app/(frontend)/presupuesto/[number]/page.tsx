@@ -129,7 +129,7 @@ export default async function QuoteResultPage({ params, searchParams }: Props) {
                 {transfer < total && (
                   <div className="flex items-baseline justify-between gap-4 bg-success/8 px-3.5 py-3">
                     <dt className="font-medium text-success">
-                      Pagando por transferencia o efectivo
+                      Pagando en efectivo
                       <span className="block text-xs font-normal">
                         Ahorrás {formatPrice(total - transfer)}
                       </span>

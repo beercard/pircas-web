@@ -1,6 +1,6 @@
 'use client'
 
-import { Check, Minus, Plus, ShieldCheck, ShoppingCart, Store, Truck } from 'lucide-react'
+import { Check, Clock, Minus, Plus, ShieldCheck, ShoppingCart, Store, Truck } from 'lucide-react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useEffect, useState } from 'react'
@@ -47,7 +47,8 @@ export function QuickAddButton({ product }: { product: ShopProduct }) {
       aria-label={`${labels.add}: ${product.name}`}
       onClick={() => {
         cart.add(product, {
-          color: product.colors[0]?.value ?? null,
+          // Color informativo: solo se anota si el producto tiene uno solo.
+          color: product.colors.length === 1 ? product.colors[0].value : null,
           accessories: [],
           measure: null,
           option: null,
@@ -205,7 +206,8 @@ export function BuyBox({
     option: string | null
   }>({
     measure: first?.measure ?? null,
-    color: first?.color ?? product.colors[0]?.value ?? null,
+    // Sin filas por color, el color es informativo: solo se anota si hay uno solo.
+    color: first?.color ?? (product.colors.length === 1 ? product.colors[0].value : null),
     option: first?.option ?? null,
   })
   const [choices, setChoices] = useState(() => product.choices.map((g) => g.values[0]))
@@ -217,10 +219,13 @@ export function BuyBox({
   const measure = variant?.measure ?? null
   const color = variant ? (variant.color ?? wanted.color) : wanted.color
   const option = variant?.option ?? null
+  // Los colores son informativos: solo se elige color si el precio cambia según el color
+  // (filas de "Medidas y precios" con color).
   const colorsHere = measure ? colorsFor(rows, measure) : []
   const colors = colorsHere.length
     ? product.colors.filter((c) => colorsHere.includes(c.value))
     : product.colors
+  const pickColor = colorsHere.length > 1
   const optionsHere = measure ? optionsFor(rows, measure, color) : []
   const unit = selectionPrice(product, variant, accessories)
   const soldOut = product.availability === 'out_of_stock' || Boolean(variant?.soldOut)
@@ -275,7 +280,7 @@ export function BuyBox({
         )}
       </div>
 
-      {measures.length > 0 &&
+      {measures.length > 1 &&
         (measures.length <= 16 ? (
           <ChipGroup
             label="Medida en metros (ancho × alto)"
@@ -315,13 +320,22 @@ export function BuyBox({
           Medida: <span className="font-semibold text-ink">{product.measure}</span>
         </p>
       )}
-      <ChipGroup
-        label="Color"
-        name="color"
-        values={colors.map((c) => ({ ...c, soldOut: false }))}
-        value={color}
-        onChange={(c) => setWanted((w) => ({ ...w, color: c }))}
-      />
+      {pickColor ? (
+        <ChipGroup
+          label="Color"
+          name="color"
+          values={colors.map((c) => ({ ...c, soldOut: false }))}
+          value={color}
+          onChange={(c) => setWanted((w) => ({ ...w, color: c }))}
+        />
+      ) : (
+        colors.length > 0 && (
+          <p className="text-sm font-normal text-muted">
+            {colors.length === 1 ? 'Color' : 'Colores'}:{' '}
+            <span className="font-semibold text-ink">{colors.map((c) => c.label).join(', ')}</span>
+          </p>
+        )
+      )}
       <ChipGroup
         label={product.optionLabel ?? 'Opción'}
         name="option"
@@ -341,7 +355,7 @@ export function BuyBox({
       ))}
       {product.accessories.length > 0 && (
         <fieldset>
-          <legend className={legend}>Sumá accesorios (opcional)</legend>
+          <legend className={legend}>Agregá accesorios (opcional)</legend>
           <div className="grid gap-1.5 sm:grid-cols-2">
             {product.accessories.map((a) => {
               const on = accessories.includes(a.value)
@@ -361,7 +375,7 @@ export function BuyBox({
                       }
                       className="size-4 accent-brand"
                     />
-                    {a.label}
+                    Agregar {a.label.toLowerCase()}
                   </span>
                   <span className="text-[0.8125rem] font-normal whitespace-nowrap text-muted">
                     + {formatPrice(extra)}
@@ -410,8 +424,17 @@ export function BuyBox({
 
       <ul className="flex flex-col gap-2.5 text-sm font-normal">
         {status && product.availability !== 'available' && !soldOut && (
-          <li className="flex gap-2.5 font-semibold text-success">
-            <Check aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
+          <li
+            className={cn(
+              'flex gap-2.5 font-semibold',
+              product.availability === 'in_stock' ? 'text-success' : 'text-ink',
+            )}
+          >
+            {product.availability === 'in_stock' ? (
+              <Check aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
+            ) : (
+              <Clock aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-brand" />
+            )}
             {status.label}
           </li>
         )}

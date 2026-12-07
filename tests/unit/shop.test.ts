@@ -1,19 +1,22 @@
 import { describe, expect, it } from 'vitest'
 
 import type { Product } from '@/payload-types'
-import { toShopProduct } from '@/lib/shop/config'
+import { toShopConfig, toShopProduct } from '@/lib/shop/config'
 import { toWhatsAppNumber } from '@/lib/shop/links'
 import { variantText } from '@/lib/shop/options'
 import {
+  cashLabel,
   checkCoupon,
   DEFAULT_PRICE_RULES,
   effectiveNet,
+  isValidSale,
   freeShippingGap,
   orderTotals,
   priceBreakdown,
   quantityDiscounts,
   resolveRules,
   shippingQuote,
+  unitPriceFor,
   type QuantityPromo,
 } from '@/lib/shop/pricing'
 import { promoFor, toShopPromo, type ShopPromo } from '@/lib/shop/promotions'
@@ -33,7 +36,7 @@ const promo = (over: Partial<QuantityPromo> = {}): QuantityPromo => ({
 })
 
 describe('precios', () => {
-  it('muestra el final con IVA, transferencia y cuotas', () => {
+  it('muestra el final con IVA, precio en efectivo y cuotas', () => {
     expect(priceBreakdown(100000, DEFAULT_PRICE_RULES, 21)).toMatchObject({
       list: 121000,
       compareAt: null,
@@ -61,6 +64,58 @@ describe('precios', () => {
     expect(resolveRules({ transferDiscount: 120, installments: 0 }, DEFAULT_PRICE_RULES)).toEqual(
       DEFAULT_PRICE_RULES,
     )
+  })
+
+  it('un promocional de menos del 10 % del precio no es oferta (error de carga)', () => {
+    expect(isValidSale(106750, 106)).toBe(false)
+    expect(isValidSale(100, 10)).toBe(true)
+    expect(isValidSale(100, 9.99)).toBe(false)
+    expect(isValidSale(100, 100)).toBe(false)
+    expect(effectiveNet(106750, 106, 0)).toEqual({ net: 106750, compareNet: null })
+    expect(effectiveNet(100, 10, 0)).toEqual({ net: 10, compareNet: 100 })
+    // Y la ficha nunca muestra una "oferta" de más del 90 % aunque llegue así.
+    expect(priceBreakdown(106, DEFAULT_PRICE_RULES, 0, 106750)).toMatchObject({
+      compareAt: null,
+      offPercent: 0,
+    })
+  })
+})
+
+describe('descuento en efectivo', () => {
+  const b = priceBreakdown(100000, DEFAULT_PRICE_RULES, 0)
+  const onTransfer = priceBreakdown(100000, { ...DEFAULT_PRICE_RULES, discountOnTransfer: true }, 0)
+
+  it('vale en efectivo; la transferencia y la tarjeta pagan el precio de lista', () => {
+    expect(unitPriceFor(b, 'cash')).toBe(80000)
+    expect(unitPriceFor(b, 'transfer')).toBe(100000)
+    expect(unitPriceFor(b, 'mercadopago')).toBe(100000)
+    expect(cashLabel(b)).toBe('en efectivo')
+  })
+
+  it('vale también por transferencia si la tienda lo habilita', () => {
+    expect(unitPriceFor(onTransfer, 'cash')).toBe(80000)
+    expect(unitPriceFor(onTransfer, 'transfer')).toBe(80000)
+    expect(unitPriceFor(onTransfer, 'mercadopago')).toBe(100000)
+    expect(cashLabel(onTransfer)).toBe('en efectivo o transferencia')
+  })
+
+  it('sale de la configuración general (por defecto, apagado)', () => {
+    expect(toShopConfig(null).rules.discountOnTransfer).toBe(false)
+    const cfg = toShopConfig({ transferDiscount: 10, discountOnTransfer: true } as never)
+    expect(cfg.rules).toMatchObject({ transferDiscount: 10, discountOnTransfer: true })
+    // El % propio de un producto no cambia si vale para transferencia.
+    expect(resolveRules({ transferDiscount: 15 }, cfg.rules)).toMatchObject({
+      transferDiscount: 15,
+      discountOnTransfer: true,
+    })
+  })
+
+  it('el total del pedido sigue la misma regla', () => {
+    const lines = [{ productId: 1, unit: b, quantity: 1 }]
+    expect(orderTotals(lines, 'cash')).toMatchObject({ discount: 20000, total: 80000 })
+    expect(orderTotals(lines, 'transfer')).toMatchObject({ discount: 0, total: 100000 })
+    const on = [{ productId: 1, unit: onTransfer, quantity: 1 }]
+    expect(orderTotals(on, 'transfer')).toMatchObject({ discount: 20000, total: 80000 })
   })
 })
 
@@ -96,7 +151,8 @@ describe('promociones por cantidad', () => {
   })
 
   it('usa el precio del medio de pago elegido', () => {
-    expect(quantityDiscounts([line(1000, 2, promo())], 'transfer')[0].amount).toBe(800)
+    expect(quantityDiscounts([line(1000, 2, promo())], 'cash')[0].amount).toBe(800)
+    expect(quantityDiscounts([line(1000, 2, promo())], 'transfer')[0].amount).toBe(1000)
   })
 })
 
@@ -136,7 +192,7 @@ describe('totales del pedido', () => {
   it('medio de pago + promo + cupón + envío', () => {
     const t = orderTotals(
       lines,
-      'transfer',
+      'cash',
       { cost: 3000, quoteLater: false },
       { type: 'percent', value: 10 },
     )
@@ -214,6 +270,60 @@ describe('producto de la tienda', () => {
     expect(p.priceVaries).toBe(true)
     const row = p.variants!.find((v) => v.measure === '2 x 1')!
     expect(selectionPrice(p, row, ['reja'])).toMatchObject({ list: 1936, compareAt: 2541 })
+  })
+
+  it('una medida por producto: accesorios opcionales suman al precio', () => {
+    const p = toShopProduct(
+      product({
+        enabled: true,
+        price: 100000,
+        measure: '1,00 × 1,00 m',
+        colors: ['blanco'],
+        availability: 'in_stock',
+        accessories: [
+          { kind: 'mosquitero', price: 20000 },
+          { kind: 'reja', price: 50000 },
+        ],
+      }),
+      { ...config, vatPercent: 0 },
+      { full: true },
+    )!
+    expect(p).toMatchObject({
+      measure: '1,00 × 1,00 m',
+      measureCount: 0,
+      priceVaries: false,
+      // Un solo color es informativo: no obliga a pasar por la ficha.
+      needsChoice: false,
+      availability: 'in_stock',
+    })
+    expect(p.variants).toBeUndefined()
+    expect(p.accessories.map((a) => a.value)).toEqual(['mosquitero', 'reja'])
+    expect(selectionPrice(p, null, ['mosquitero']).list).toBe(120000)
+    expect(selectionPrice(p, null, ['mosquitero', 'reja']).list).toBe(170000)
+  })
+
+  it('Modena: vidrio simple / DVH en la misma medida, "desde" el simple', () => {
+    const p = toShopProduct(
+      product({
+        enabled: true,
+        optionLabel: 'Vidrio',
+        variants: [
+          { measure: '1,50 × 1,10 m', option: 'Vidrio simple', price: 300000 },
+          { measure: '1,50 × 1,10 m', option: 'DVH', price: 420000 },
+        ],
+      }),
+      { ...config, vatPercent: 0 },
+      { full: true },
+    )!
+    expect(p).toMatchObject({
+      measure: '1,50 × 1,10 m',
+      measureCount: 1,
+      priceVaries: true,
+      needsChoice: true,
+    })
+    expect(p.price.list).toBe(300000)
+    const dvh = p.variants!.find((v) => v.option === 'DVH')!
+    expect(selectionPrice(p, dvh, []).list).toBe(420000)
   })
 
   it('sin medidas disponibles queda sin stock', () => {

@@ -127,9 +127,9 @@ export const importProductsEndpoint: Omit<Endpoint, 'root'> = {
         sheet: sheet.name,
         rows: sheet.rows,
         issues: sheet.issues.map((i) => i.message),
-        columns: Object.keys(sheet.columns).map(
-          (k) => COLUMN_LABELS[k as keyof typeof COLUMN_LABELS],
-        ),
+        columns: (Object.entries(sheet.columns) as [keyof typeof COLUMN_LABELS, number][])
+          .sort((a, b) => a[1] - b[1])
+          .map(([k]) => COLUMN_LABELS[k]),
         plan,
         missing,
         batch: IMPORT_BATCH,

@@ -99,9 +99,11 @@ export async function priceCart(
       continue
     }
     const { variants = [], ...product } = full
-    let color: string | null = product.colors.length
-      ? (product.colors.find((c) => c.value === item.color) ?? product.colors[0]).value
-      : null
+    // El color es informativo salvo que cambie el precio (filas con color, ver resolveVariant):
+    // se respeta el pedido si es válido; si no, solo se anota cuando hay uno solo.
+    let color: string | null =
+      product.colors.find((c) => c.value === item.color)?.value ??
+      (product.colors.length === 1 ? product.colors[0].value : null)
     const variant = variants.length
       ? resolveVariant(variants, { measure: item.measure, color, option: item.option })
       : null

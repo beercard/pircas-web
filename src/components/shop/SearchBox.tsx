@@ -6,6 +6,7 @@ import Link from 'next/link'
 import { usePathname, useRouter } from 'next/navigation'
 import { useEffect, useId, useRef, useState } from 'react'
 
+import { ImagePlaceholder } from '@/components/ui/ImagePlaceholder'
 import { cn } from '@/lib/cn'
 import { pathFor, ROUTES } from '@/lib/routes'
 import { formatPrice } from '@/lib/shop/pricing'
@@ -143,12 +144,14 @@ export function SearchBox({ className }: { className?: string }) {
               )}
             >
               <span className="relative size-12 shrink-0 overflow-hidden bg-stone">
-                {r.image && (
+                {r.image ? (
                   <Image src={r.image} alt="" fill sizes="48px" className="object-cover" />
+                ) : (
+                  <ImagePlaceholder />
                 )}
               </span>
               <span className="flex min-w-0 flex-col">
-                <span className="truncate text-sm font-medium">{r.name}</span>
+                <span className="line-clamp-2 text-sm font-medium">{r.name}</span>
                 <span className="text-sm font-normal text-muted">
                   {r.from && 'desde '}
                   <span className="font-semibold text-ink">{formatPrice(r.price)}</span>

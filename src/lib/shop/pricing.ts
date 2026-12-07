@@ -3,19 +3,26 @@
  *
  * Los precios se cargan finales (IVA incluido) y se muestran tal cual. Cada producto
  * tiene un precio de lista (tarjeta, en cuotas sin interés) y un precio con descuento pagando
- * por transferencia o en efectivo. El navegador muestra; el servidor recalcula todo.
+ * en efectivo (y por transferencia solo si la tienda lo habilita). El navegador muestra; el
+ * servidor recalcula todo.
  */
 
 export type PaymentMethod = 'transfer' | 'mercadopago' | 'cash'
 
 export type PriceRules = {
-  /** % de descuento pagando por transferencia o efectivo. */
+  /** % de descuento pagando en efectivo (el nombre interno quedó de cuando era por transferencia). */
   transferDiscount: number
   /** Cuotas sin interés con tarjeta (1 = sin cuotas). */
   installments: number
+  /** El descuento en efectivo también vale pagando por transferencia (configuración general). */
+  discountOnTransfer: boolean
 }
 
-export const DEFAULT_PRICE_RULES: PriceRules = { transferDiscount: 20, installments: 3 }
+export const DEFAULT_PRICE_RULES: PriceRules = {
+  transferDiscount: 20,
+  installments: 3,
+  discountOnTransfer: false,
+}
 export const DEFAULT_VAT_PERCENT = 21
 
 const pct = (n: unknown, fallback: number) =>
@@ -27,6 +34,8 @@ export function resolveRules(
   defaults: PriceRules,
 ): PriceRules {
   return {
+    // Solo se define en la configuración general (no por producto).
+    discountOnTransfer: defaults.discountOnTransfer === true,
     transferDiscount: pct(own.transferDiscount, defaults.transferDiscount),
     installments:
       typeof own.installments === 'number' && own.installments >= 1
@@ -39,6 +48,12 @@ export function resolveRules(
 export const withVat = (price: number, vatPercent: number) =>
   Math.round(price * (1 + Math.max(0, vatPercent) / 100))
 
+/**
+ * Un promocional de menos del 10 % del precio es un error de carga (faltan ceros): no se
+ * muestra como oferta.
+ */
+export const MIN_SALE_RATIO = 0.1
+
 const off = (price: number, discount: number) => Math.round(price * (1 - discount / 100))
 
 export type PriceBreakdown = {
@@ -48,9 +63,11 @@ export type PriceBreakdown = {
   compareAt: number | null
   /** % de la oferta sobre el precio anterior. */
   offPercent: number
-  /** Precio por transferencia o efectivo. */
+  /** Precio con el descuento en efectivo (nombre interno histórico). */
   transfer: number
   transferDiscount: number
+  /** El precio con descuento también vale pagando por transferencia. */
+  discountOnTransfer: boolean
   installments: number
   installmentAmount: number
 }
@@ -64,7 +81,9 @@ export function priceBreakdown(
 ): PriceBreakdown {
   const list = Math.max(0, withVat(net, vatPercent))
   const before = compareNet === null ? null : withVat(compareNet, vatPercent)
-  const compareAt = before !== null && before > list ? before : null
+  // Una "oferta" de más del 90 % es un error de carga: se muestra el precio sin tachar.
+  const compareAt =
+    before !== null && before > list && list >= before * MIN_SALE_RATIO ? before : null
   const installments = Math.max(1, rules.installments)
   return {
     list,
@@ -72,13 +91,32 @@ export function priceBreakdown(
     offPercent: compareAt ? Math.round((1 - list / compareAt) * 100) : 0,
     transfer: off(list, rules.transferDiscount),
     transferDiscount: rules.transferDiscount,
+    discountOnTransfer: rules.discountOnTransfer === true,
     installments,
     installmentAmount: Math.round(list / installments),
   }
 }
 
+/** El medio de pago lleva el descuento en efectivo (siempre en efectivo; transferencia si se habilitó). */
+export const hasCashDiscount = (
+  b: Pick<PriceBreakdown, 'discountOnTransfer'>,
+  method: PaymentMethod,
+): boolean => method === 'cash' || (method === 'transfer' && b.discountOnTransfer === true)
+
+/** Cómo se nombra el precio con descuento: "en efectivo" (o "en efectivo o transferencia"). */
+export const cashLabel = (b: Pick<PriceBreakdown, 'discountOnTransfer'>): string =>
+  b.discountOnTransfer ? 'en efectivo o transferencia' : 'en efectivo'
+
+/** Precio unitario según el medio de pago: con descuento o el de lista. */
 export const unitPriceFor = (b: PriceBreakdown, method: PaymentMethod): number =>
-  method === 'mercadopago' ? b.list : b.transfer
+  hasCashDiscount(b, method) ? b.transfer : b.list
+
+export const isValidSale = (price: number, salePrice: number | null | undefined): boolean =>
+  typeof salePrice === 'number' &&
+  Number.isFinite(salePrice) &&
+  salePrice > 0 &&
+  salePrice < price &&
+  salePrice >= price * MIN_SALE_RATIO
 
 /** Precio neto vigente: el menor entre el normal, el promocional y el del % de descuento. */
 export function effectiveNet(
@@ -87,7 +125,7 @@ export function effectiveNet(
   percent: number,
 ): { net: number; compareNet: number | null } {
   const options = [price]
-  if (typeof salePrice === 'number' && salePrice > 0) options.push(salePrice)
+  if (isValidSale(price, salePrice)) options.push(salePrice as number)
   if (percent > 0) options.push(price * (1 - percent / 100))
   const net = Math.min(...options)
   return { net, compareNet: net < price ? price : null }

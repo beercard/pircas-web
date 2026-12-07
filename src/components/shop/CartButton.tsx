@@ -9,7 +9,7 @@ import { useEffect } from 'react'
 import { buttonVariants } from '@/components/ui/button-variants'
 import { cn } from '@/lib/cn'
 import { ROUTES } from '@/lib/routes'
-import { formatPrice, orderTotals, type ShippingMethodConfig } from '@/lib/shop/pricing'
+import { cashLabel, formatPrice, orderTotals, type ShippingMethodConfig } from '@/lib/shop/pricing'
 
 import { cart, cartPricedLines, useCart } from './cart-store'
 import { CartLines } from './CartLines'
@@ -42,7 +42,8 @@ export function CartButton({ shipping }: { shipping: ShippingMethodConfig[] }) {
 
   const priced = cartPricedLines(lines)
   const list = orderTotals(priced, 'mercadopago')
-  const transfer = orderTotals(priced, 'transfer')
+  // Precio con el descuento en efectivo (y por transferencia si la tienda lo habilita).
+  const cash = orderTotals(priced, 'cash')
   const blocked = lines.some((l) => l.issue)
 
   return (
@@ -121,12 +122,12 @@ export function CartButton({ shipping }: { shipping: ShippingMethodConfig[] }) {
                       {formatPrice(list.subtotal)}
                     </dd>
                   </div>
-                  {transfer.subtotal < list.subtotal && (
+                  {cash.subtotal < list.subtotal && (
                     <div className="flex items-baseline justify-between gap-4 text-success">
-                      <dt className="font-normal">Con transferencia</dt>
-                      <dd className="font-semibold tabular-nums">
-                        {formatPrice(transfer.subtotal)}
-                      </dd>
+                      <dt className="font-normal first-letter:uppercase">
+                        {cashLabel(lines[0].unit)}
+                      </dt>
+                      <dd className="font-semibold tabular-nums">{formatPrice(cash.subtotal)}</dd>
                     </div>
                   )}
                 </dl>

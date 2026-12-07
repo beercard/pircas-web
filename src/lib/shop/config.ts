@@ -78,7 +78,7 @@ export function toShopConfig(
 ): ShopConfig {
   const rules = resolveRules(
     { transferDiscount: settings?.transferDiscount, installments: settings?.installments },
-    DEFAULT_PRICE_RULES,
+    { ...DEFAULT_PRICE_RULES, discountOnTransfer: settings?.discountOnTransfer === true },
   )
   const shipping = (settings?.shippingMethods ?? [])
     .filter((m) => m.label)
@@ -157,9 +157,12 @@ export type ShopProduct = {
   compareNet: number | null
   rules: PriceRules
   vat: number
-  /** Medida única (productos sin "Medidas y precios"). */
+  /**
+   * Medida única: la del producto o, si sus filas de "Medidas y precios" tienen todas la misma
+   * medida (ej. Modena: vidrio simple / DVH), esa.
+   */
   measure: string | null
-  /** Cantidad de medidas para elegir (0 = medida única). */
+  /** Cantidad de medidas distintas en "Medidas y precios" (0 = sin filas). */
   measureCount: number
   /** Combinaciones con su precio. Solo viaja en la ficha del producto. */
   variants?: VariantRow[]
@@ -167,7 +170,7 @@ export type ShopProduct = {
   optionLabel: string | null
   /** Elecciones que no cambian el precio (giro, tipo de vidrio…). */
   choices: ChoiceGroup[]
-  /** Hay que elegir algo antes de comprar (medida, color, opción o elección). */
+  /** Hay que elegir algo antes de comprar (medida, opción con precio o elección). */
   needsChoice: boolean
   availability: Availability
   deliveryTime: string | null
@@ -260,6 +263,7 @@ export function toShopProduct(
     (min, r) => (!min || r.price < min.price ? r : min),
     null,
   )
+  const measures = new Set(rows.map((r) => r.measure))
   const net = cheapest?.price ?? single!.net
   const compareNet = cheapest ? (cheapest.compare ?? null) : single!.compareNet
   return {
@@ -281,12 +285,17 @@ export function toShopProduct(
     compareNet: rows.length ? null : compareNet,
     rules,
     vat: config.vatPercent,
-    measure: rows.length ? null : shop.measure?.trim() || null,
-    measureCount: new Set(rows.map((r) => r.measure)).size,
+    measure: rows.length
+      ? measures.size === 1
+        ? rows[0].measure
+        : null
+      : shop.measure?.trim() || null,
+    measureCount: measures.size,
     ...(full && rows.length ? { variants: rows } : {}),
     optionLabel: shop.optionLabel?.trim() || null,
     choices,
-    needsChoice: rows.length > 0 || choices.some((c) => c.values.length > 1) || colors.length > 1,
+    // Los colores son informativos: solo obligan a elegir si cambian el precio (filas con color).
+    needsChoice: rows.length > 0 || choices.some((c) => c.values.length > 1) || rowColors.size > 1,
     availability:
       rows.length > 0 && !buyable.length ? 'out_of_stock' : (shop.availability ?? 'available'),
     deliveryTime: shop.deliveryTime?.trim() || config.deliveryTime,

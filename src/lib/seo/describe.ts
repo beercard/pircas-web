@@ -45,7 +45,7 @@ export function productSeoDescription(product: Product, shop: ShopProduct | null
   if (shop) {
     const colors = shop.colors.map((c) => c.label.toLowerCase()).join(' o ')
     return clip(
-      `${product.name}${shop.measure ? ` (${shop.measure})` : shop.measureCount ? ` en ${shop.measureCount} medidas` : ''}${colors ? ` en ${colors}` : ''}. ${shop.priceVaries ? 'Desde' : 'Precio'} ${formatPrice(shop.price.list)}${shop.price.installments > 1 ? ` en ${shop.price.installments} cuotas sin interés` : ''}. Comprá online.`,
+      `${product.name}${shop.measure && !/\d\s*[x×]\s*\d/i.test(product.name) ? ` (${shop.measure})` : shop.measureCount && shop.measureCount > 1 ? ` en ${shop.measureCount} medidas` : ''}${colors ? ` en ${colors}` : ''}. ${shop.priceVaries ? 'Desde' : 'Precio'} ${formatPrice(shop.price.list)}${shop.price.installments > 1 ? ` en ${shop.price.installments} cuotas sin interés` : ''}. Comprá online.`,
     )
   }
   return clip(

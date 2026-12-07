@@ -28,7 +28,7 @@ export function TotalsList({
       {totals.discount > 0 && (
         <div className={`${row} text-success`}>
           <dt className="font-normal">
-            Descuento por {method === 'cash' ? 'efectivo' : 'transferencia'}
+            {method === 'transfer' ? 'Descuento por transferencia' : 'Descuento en efectivo'}
           </dt>
           <dd className="whitespace-nowrap tabular-nums">− {formatPrice(totals.discount)}</dd>
         </div>
