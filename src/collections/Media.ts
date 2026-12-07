@@ -59,6 +59,17 @@ export const Media: CollectionConfig = {
       },
     },
     {
+      name: 'importKey',
+      label: 'Nombre en la planilla de productos',
+      type: 'text',
+      index: true,
+      admin: {
+        position: 'sidebar',
+        description:
+          'Opcional. El nombre de la columna "Foto" de la planilla (ej: ventana-corrediza-blanca). Con "-2", "-3"… se suma a la galería. También sirve subir el archivo con ese nombre.',
+      },
+    },
+    {
       name: 'watermarked',
       label: 'Con marca de agua',
       type: 'checkbox',

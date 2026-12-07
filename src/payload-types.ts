@@ -195,9 +195,9 @@ export interface Product {
     [k: string]: unknown;
   } | null;
   /**
-   * La que se ve en tarjetas y listados. Horizontal, idealmente 1600 px de ancho.
+   * La que se ve en tarjetas y listados. Horizontal, idealmente 1600 px de ancho. Sin foto, la tienda muestra una imagen genérica.
    */
-  featuredImage: number | Media;
+  featuredImage?: (number | null) | Media;
   /**
    * Elegí o subí varias fotos a la vez (podés arrastrarlas desde tu computadora). Arrastrá para cambiar el orden.
    */
@@ -326,6 +326,10 @@ export interface Product {
    */
   applicationImage?: (number | null) | Media;
   /**
+   * Productos que se sugieren en la ficha. La importación de la planilla los completa con la columna "Productos afines". Vacío = productos de la misma categoría.
+   */
+  relatedProducts?: (number | Product)[] | null;
+  /**
    * Ej: "Espesor de vidrio" → "4 mm". Se muestra como tabla (acordeón en mobile).
    */
   technicalSpecifications?:
@@ -407,6 +411,10 @@ export interface Media {
    * Opcional. En productos con varias medidas, la ficha muestra la foto cuya proporción más se parece a la medida elegida. Ej: una ventana de 1,50 × 1,00 m → 1,5.
    */
   openingRatio?: number | null;
+  /**
+   * Opcional. El nombre de la columna "Foto" de la planilla (ej: ventana-corrediza-blanca). Con "-2", "-3"… se suma a la galería. También sirve subir el archivo con ese nombre.
+   */
+  importKey?: string | null;
   /**
    * Se marca sola: las fotos de productos reciben el logo de Pircas al publicar el producto.
    */
@@ -2461,6 +2469,7 @@ export interface ProductsSelect<T extends boolean = true> {
         id?: T;
       };
   applicationImage?: T;
+  relatedProducts?: T;
   technicalSpecifications?:
     | T
     | {
@@ -3354,6 +3363,7 @@ export interface MediaSelect<T extends boolean = true> {
   caption?: T;
   credit?: T;
   openingRatio?: T;
+  importKey?: T;
   watermarked?: T;
   prefix?: T;
   _objectKey?: T;
@@ -4448,6 +4458,10 @@ export interface ShopSetting {
    */
   announcement?: string | null;
   transferDiscount?: number | null;
+  /**
+   * Apagado: el precio con descuento es solo pagando en efectivo; la transferencia paga el precio de lista.
+   */
+  discountOnTransfer?: boolean | null;
   installments?: number | null;
   deliveryTime?: string | null;
   validityDays?: number | null;
@@ -5083,6 +5097,7 @@ export interface ShopSettingsSelect<T extends boolean = true> {
   enabled?: T;
   announcement?: T;
   transferDiscount?: T;
+  discountOnTransfer?: T;
   installments?: T;
   deliveryTime?: T;
   validityDays?: T;

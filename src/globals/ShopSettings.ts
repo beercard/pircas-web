@@ -41,12 +41,23 @@ export const ShopSettings: GlobalConfig = {
               fields: [
                 {
                   name: 'transferDiscount',
-                  label: '% descuento por transferencia / efectivo',
+                  label: '% descuento en efectivo',
                   type: 'number',
                   min: 0,
                   max: 90,
                   defaultValue: 20,
                   admin: { width: '33%' },
+                },
+                {
+                  name: 'discountOnTransfer',
+                  label: 'El descuento también vale para transferencia',
+                  type: 'checkbox',
+                  defaultValue: false,
+                  admin: {
+                    width: '33%',
+                    description:
+                      'Apagado: el precio con descuento es solo pagando en efectivo; la transferencia paga el precio de lista.',
+                  },
                 },
                 {
                   name: 'installments',

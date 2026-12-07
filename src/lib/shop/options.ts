@@ -48,8 +48,8 @@ export type AccessoryValue = (typeof ACCESSORIES)[number]['value']
 /** Disponibilidad que se muestra en la ficha (no hay control de unidades). */
 export const AVAILABILITY = [
   { value: 'available', label: 'Disponible' },
-  { value: 'in_stock', label: 'En stock' },
-  { value: 'made_to_order', label: 'Se fabrica a pedido' },
+  { value: 'in_stock', label: 'Stock · retiro inmediato' },
+  { value: 'made_to_order', label: 'A pedido' },
   { value: 'out_of_stock', label: 'Sin stock' },
 ] as const
 

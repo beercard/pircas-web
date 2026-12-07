@@ -23,6 +23,7 @@ import { AdminLogo as AdminLogo_b80a86fce1072afc84cd6a430a965697 } from '@/compo
 import { LoginNote as LoginNote_809fa90930533a76f3fc2b89a2c50a6c } from '@/components/admin/login/LoginNote'
 import { LoginIntro as LoginIntro_70b1255dc0cc12e2595200b81a6fccd5 } from '@/components/admin/login/LoginIntro'
 import { PricesView as PricesView_ca18c956302d038bf3a1d454803a1858 } from '@/components/admin/prices/PricesView'
+import { ImportView as ImportView_a02798f98caea5155a7cfd1490df16ea } from '@/components/admin/import/ImportView'
 import { DashboardView as DashboardView_e6f4e6956941228b36e05f0b5defc779 } from '@/components/admin/dashboard/DashboardView'
 import { CollectionCards as CollectionCards_f9c02e79a4aed9a3924487c0cd4cafb1 } from '@payloadcms/next/rsc'
 import { VercelBlobClientUploadHandler as VercelBlobClientUploadHandler_16c82c5e25f430251a3e3ba57219ff4e } from '@payloadcms/storage-vercel-blob/client'
@@ -54,6 +55,7 @@ export const importMap = {
   "@/components/admin/login/LoginNote#LoginNote": LoginNote_809fa90930533a76f3fc2b89a2c50a6c,
   "@/components/admin/login/LoginIntro#LoginIntro": LoginIntro_70b1255dc0cc12e2595200b81a6fccd5,
   "@/components/admin/prices/PricesView#PricesView": PricesView_ca18c956302d038bf3a1d454803a1858,
+  "@/components/admin/import/ImportView#ImportView": ImportView_a02798f98caea5155a7cfd1490df16ea,
   "@/components/admin/dashboard/DashboardView#DashboardView": DashboardView_e6f4e6956941228b36e05f0b5defc779,
   "@payloadcms/next/rsc#CollectionCards": CollectionCards_f9c02e79a4aed9a3924487c0cd4cafb1,
   "@payloadcms/storage-vercel-blob/client#VercelBlobClientUploadHandler": VercelBlobClientUploadHandler_16c82c5e25f430251a3e3ba57219ff4e

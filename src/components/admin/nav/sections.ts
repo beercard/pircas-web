@@ -53,6 +53,7 @@ export const NAV_SECTIONS: NavSectionConfig[] = [
     items: [
       { label: 'Todos los productos', entity: c('products') },
       { label: 'Actualizar precios', entity: c('products'), path: '/precios' },
+      { label: 'Importar planilla', entity: c('products'), path: '/importar' },
       { label: 'Líneas', entity: c('product-lines') },
       { label: 'Categorías', entity: c('product-categories') },
     ],

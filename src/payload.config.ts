@@ -92,6 +92,11 @@ export default buildConfig({
           path: '/precios',
           meta: { title: 'Actualizar precios' },
         },
+        importar: {
+          Component: '@/components/admin/import/ImportView#ImportView',
+          path: '/importar',
+          meta: { title: 'Importar planilla' },
+        },
         dashboard: { Component: '@/components/admin/dashboard/DashboardView#DashboardView' },
       },
       beforeLogin: ['@/components/admin/login/LoginIntro#LoginIntro'],

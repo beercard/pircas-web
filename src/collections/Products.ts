@@ -9,6 +9,7 @@ import { revalidateCollectionHooks } from '@/hooks/revalidate'
 import { watermarkMedia } from '@/lib/media/watermark'
 import { previewPathFor } from '@/lib/preview'
 import { bulkPricesEndpoint } from '@/lib/shop/bulk-prices'
+import { importProductsEndpoint } from '@/lib/shop/import/endpoint'
 import { pendingProductsEndpoint } from '@/lib/shop/pending'
 import { AVAILABILITY } from '@/lib/shop/options'
 
@@ -18,9 +19,13 @@ const menorQuePrecio = (
   { siblingData }: { siblingData: unknown },
 ) => {
   const price = (siblingData as { price?: number | null } | undefined)?.price
-  return typeof value !== 'number' || value === 0 || typeof price !== 'number' || value < price
-    ? true
-    : 'El precio promocional tiene que ser menor que el precio.'
+  if (typeof value !== 'number' || value === 0 || typeof price !== 'number') return true
+  if (value >= price) return 'El precio promocional tiene que ser menor que el precio.'
+  // Un promocional de menos del 10 % casi siempre es un error de tipeo (ej: 106 en lugar de
+  // 106.750): mostraría "100% OFF" en la tienda.
+  if (value < price * 0.1)
+    return 'El precio promocional es menos del 10 % del precio: revisá que no falten ceros.'
+  return true
 }
 
 export const Products: CollectionConfig<'products'> = {
@@ -62,7 +67,7 @@ export const Products: CollectionConfig<'products'> = {
     update: authenticated,
     delete: authenticated,
   },
-  endpoints: [bulkPricesEndpoint, pendingProductsEndpoint],
+  endpoints: [bulkPricesEndpoint, pendingProductsEndpoint, importProductsEndpoint],
   fields: [
     // Pestañas a la vista (sin secciones plegadas): lo que más se edita va primero.
     {
@@ -109,9 +114,8 @@ export const Products: CollectionConfig<'products'> = {
             imageField({
               name: 'featuredImage',
               label: 'Foto principal',
-              required: true,
               listThumbnail: true,
-              hint: 'La que se ve en tarjetas y listados. Horizontal, idealmente 1600 px de ancho.',
+              hint: 'La que se ve en tarjetas y listados. Horizontal, idealmente 1600 px de ancho. Sin foto, la tienda muestra una imagen genérica.',
             }),
             galleryField({ label: 'Más fotos' }),
           ],
@@ -369,7 +373,7 @@ export const Products: CollectionConfig<'products'> = {
                   fields: [
                     {
                       name: 'transferDiscount',
-                      label: '% descuento por transferencia',
+                      label: '% descuento en efectivo',
                       type: 'number',
                       min: 0,
                       max: 90,
@@ -445,6 +449,19 @@ export const Products: CollectionConfig<'products'> = {
             },
             bulletListField('applications', 'Aplicaciones', 'Aplicación'),
             imageField({ name: 'applicationImage', label: 'Foto de aplicación' }),
+            {
+              name: 'relatedProducts',
+              label: 'También te puede interesar',
+              type: 'relationship',
+              relationTo: 'products',
+              hasMany: true,
+              maxRows: 8,
+              filterOptions: ({ id }) => (id ? { id: { not_equals: id } } : true),
+              admin: {
+                description:
+                  'Productos que se sugieren en la ficha. La importación de la planilla los completa con la columna "Productos afines". Vacío = productos de la misma categoría.',
+              },
+            },
             specsField('technicalSpecifications'),
             {
               name: 'datasheet',
