@@ -11,6 +11,7 @@ import {
   startSession,
   upsertRows,
   type RowResult,
+  withImportContext,
 } from '../lib/shop/import/apply'
 import { readWorkbook } from '../lib/shop/import/endpoint'
 import { pickSheet } from '../lib/shop/import/parse'
@@ -24,16 +25,19 @@ import { pickSheet } from '../lib/shop/import/parse'
  * Solo datos. Cada guardado va en su propia transacción y los errores se registran sin
  * frenar el despliegue: la importación se puede repetir desde el panel con el mismo archivo.
  */
-export async function up({ payload }: MigrateUpArgs): Promise<void> {
+export async function up({ payload, req: migrationReq }: MigrateUpArgs): Promise<void> {
   const log = (msg: string) => payload.logger.info(`importar_planilla: ${msg}`)
 
+  await withImportContext({ skipWatermark: true, disableRevalidate: true }, async () => {
   try {
     const file = path.resolve(process.cwd(), 'docs/Plantilla importacion productos Pircas.xlsx')
     const sheet = pickSheet(await readWorkbook(await readFile(file)), 'Productos')
     if (!sheet) {
       log('no se encontró la hoja "Productos"; no se importa nada')
     } else {
-      const req = await createLocalReq({}, payload)
+      // La misma conexión (y transacción) de la migración: si queda esperando sin uso,
+      // la base la corta a los 5 minutos y el build falla.
+      const req = migrationReq ?? (await createLocalReq({}, payload))
       const session = await startSession(payload, req)
       const results: RowResult[] = []
       for (let i = 0; i < sheet.rows.length; i += 20) {
@@ -75,10 +79,16 @@ export async function up({ payload }: MigrateUpArgs): Promise<void> {
   } catch (err) {
     payload.logger.error({ err }, 'importar_planilla: la importación no se completó')
   }
+  })
 
   // Menú del sitio: "Rejas" ya no es una categoría → "Puerta balcón".
   try {
-    const header = await payload.findGlobal({ slug: 'header', depth: 0, overrideAccess: true })
+    const header = await payload.findGlobal({
+      slug: 'header',
+      depth: 0,
+      overrideAccess: true,
+      req: migrationReq,
+    })
     let changed = false
     const navigation = (header.navigation ?? []).map((item) => ({
       ...item,
@@ -109,6 +119,8 @@ export async function up({ payload }: MigrateUpArgs): Promise<void> {
         slug: 'header',
         data: { navigation },
         overrideAccess: true,
+        req: migrationReq,
+        context: { disableRevalidate: true },
       })
       log('menú: "Rejas" reemplazado por "Puerta balcón"')
     }

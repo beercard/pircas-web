@@ -23,7 +23,25 @@ import type { ImportRow } from './parse'
 import { resolveRelated, type RelatedCandidate } from './related'
 
 /** Contexto de los guardados: la marca de agua se aplica igual (una vez por foto). */
-const ctx = () => ({ disableRevalidate: false, fromImport: true })
+let extraContext: Record<string, unknown> = {}
+const ctx = () => ({ disableRevalidate: false, fromImport: true, ...extraContext })
+
+/**
+ * Corre `fn` con contexto extra en todos los guardados de la importación (ej: la migración
+ * evita la marca de agua y la revalidación, que no tienen sentido durante el build).
+ */
+export async function withImportContext<T>(
+  extra: Record<string, unknown>,
+  fn: () => Promise<T>,
+): Promise<T> {
+  const prev = extraContext
+  extraContext = { ...prev, ...extra }
+  try {
+    return await fn()
+  } finally {
+    extraContext = prev
+  }
+}
 
 const fold = (s: string) =>
   s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/\s+/g, ' ').trim()
