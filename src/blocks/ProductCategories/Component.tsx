@@ -3,8 +3,9 @@ import { CmsLink } from '@/components/cms/CmsLink'
 import { Section, isDark } from '@/components/ui/Section'
 import { SectionHeading } from '@/components/ui/SectionHeading'
 import type { ProductCategoriesBlock as ProductCategoriesBlockData } from '@/payload-types'
-import { getProductCategories } from '@/lib/data/catalog'
+import { getProductCategories, getUsedCategoryIds, parentCategoryId } from '@/lib/data/catalog'
 import type { CmsLink as CmsLinkData } from '@/lib/links'
+import { getShopConfig } from '@/lib/shop/config'
 
 import { orderByIds } from '../order'
 
@@ -18,7 +19,20 @@ export async function ProductCategoriesBlock({
   settings,
 }: ProductCategoriesBlockData) {
   const ids = (categories ?? []).map((c) => (typeof c === 'object' ? c.id : c))
-  const docs = orderByIds(await getProductCategories(ids.length ? ids : undefined), ids)
+  const shop = await getShopConfig()
+  const [all, used] = await Promise.all([getProductCategories(), getUsedCategoryIds(shop.enabled)])
+  // Con productos: la categoría misma o alguna de sus subcategorías.
+  const hasProducts = (id: number) =>
+    used.has(id) || all.some((c) => parentCategoryId(c) === id && used.has(c.id))
+  const chosen = orderByIds(
+    all.filter((c) => ids.includes(c.id)),
+    ids,
+  ).filter((c) => hasProducts(c.id))
+  // Sin elección (o si lo elegido quedó casi vacío): las categorías principales con productos.
+  const docs =
+    chosen.length >= 3
+      ? chosen
+      : all.filter((c) => parentCategoryId(c) === null && hasProducts(c.id))
   if (!docs.length) return null
 
   return (

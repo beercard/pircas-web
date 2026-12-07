@@ -115,6 +115,33 @@ export const getProducts = cache(async (filters: ProductFilters = {}): Promise<P
   }),
 )
 
+/**
+ * Categorías que tienen al menos un producto publicado (directo o en una subcategoría).
+ * Sirve para no mostrar mosaicos ni enlaces a categorías vacías.
+ */
+export const getUsedCategoryIds = cache(async (shopOnly = false): Promise<Set<number>> => {
+  const ids = await cachedQuery(
+    ['used-categories', String(shopOnly)],
+    PRODUCT_TAGS,
+    async ({ payload, draft }) => {
+      const { docs } = await payload.find({
+        collection: 'products',
+        // Con la tienda abierta, solo cuentan los productos a la venta.
+        where: shopOnly ? { 'shop.enabled': { equals: true } } : undefined,
+        depth: 0,
+        limit: 5000,
+        pagination: false,
+        select: { category: true },
+        ...readOptions(draft),
+      })
+      return [
+        ...new Set(docs.map((p) => (typeof p.category === 'object' ? p.category?.id : p.category))),
+      ].filter((id): id is number => typeof id === 'number')
+    },
+  )
+  return new Set(ids)
+})
+
 export const getProductBySlug = cache(async (slug: string): Promise<Product | null> =>
   cachedQuery(['product', slug], PRODUCT_TAGS, async ({ payload, draft }) => {
     const { docs } = await payload.find({

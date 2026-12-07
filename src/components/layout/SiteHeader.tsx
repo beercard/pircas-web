@@ -19,7 +19,7 @@ export async function SiteHeader() {
     getSiteSettings(),
     getShopConfig(),
     getProductCategories(),
-    getProducts({ shop: true, limit: 300 }),
+    getProducts({ shop: true, limit: 2000 }),
   ])
   const whatsapp = getWhatsAppConfig(settings)
   const cta = toSimple(header.cta as CmsLink, whatsapp) ?? {

@@ -17,6 +17,7 @@ import * as migration_20261202_162131_precios_finales from './20261202_162131_pr
 import * as migration_20261202_212925_medios_de_pago from './20261202_212925_medios_de_pago';
 import * as migration_20261203_120000_reparar_fotos_vacias from './20261203_120000_reparar_fotos_vacias';
 import * as migration_20261207_214851_tienda_por_medida from './20261207_214851_tienda_por_medida';
+import * as migration_20261208_120000_importar_planilla from './20261208_120000_importar_planilla';
 
 export const migrations = [
   {
@@ -113,5 +114,10 @@ export const migrations = [
     up: migration_20261207_214851_tienda_por_medida.up,
     down: migration_20261207_214851_tienda_por_medida.down,
     name: '20261207_214851_tienda_por_medida'
+  },
+  {
+    up: migration_20261208_120000_importar_planilla.up,
+    down: migration_20261208_120000_importar_planilla.down,
+    name: '20261208_120000_importar_planilla',
   },
 ];
