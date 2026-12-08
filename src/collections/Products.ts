@@ -93,7 +93,6 @@ export const Products: CollectionConfig<'products'> = {
               name: 'shortDescription',
               label: 'Descripción corta',
               type: 'textarea',
-              required: true,
               localized: true,
               admin: {
                 placeholder: 'Una o dos oraciones: qué es y para qué sirve.',

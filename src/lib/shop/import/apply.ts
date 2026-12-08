@@ -351,7 +351,7 @@ export function richTextPlain(value: unknown): string {
 
 type Desired = {
   name: string
-  shortDescription: string
+  shortDescription: string | null
   description: ReturnType<typeof richText> | null
   category: number
   line?: number
@@ -369,7 +369,7 @@ export function isUnchanged(p: Product, d: Desired): boolean {
   return (
     p._status === 'published' &&
     p.name === d.name &&
-    p.shortDescription === d.shortDescription &&
+    (p.shortDescription || null) === d.shortDescription &&
     idOf(p.category) === d.category &&
     (d.line === undefined || idOf(p.line) === d.line) &&
     (p.order ?? 0) === d.order &&
@@ -432,7 +432,7 @@ export async function upsertRows(
       const current = existing.get(row.code.toUpperCase())
       const desired: Desired = {
         name: built.name,
-        shortDescription: built.shortDescription,
+        shortDescription: built.shortDescription || null,
         // Sin descripción en la planilla: se conserva la que tenga el producto.
         description: built.paragraphs.length ? richText(built.paragraphs) : null,
         category,

@@ -146,16 +146,20 @@ export default async function ProductPage({ params }: Props) {
                     shippingNote={shippingNote}
                     pickupNote={pickupNote}
                   />
-                  <p className="max-w-[60ch] border-t border-line pt-5 text-[0.9375rem] leading-[1.7] font-normal text-muted">
-                    {product.shortDescription}
-                  </p>
+                  {product.shortDescription && (
+                    <p className="max-w-[60ch] border-t border-line pt-5 text-[0.9375rem] leading-[1.7] font-normal text-muted">
+                      {product.shortDescription}
+                    </p>
+                  )}
                   <Facts facts={product.facts} />
                 </>
               ) : (
                 <>
-                  <p className="max-w-[52ch] text-base leading-[1.7] font-normal text-muted">
-                    {product.shortDescription}
-                  </p>
+                  {product.shortDescription && (
+                    <p className="max-w-[52ch] text-base leading-[1.7] font-normal text-muted">
+                      {product.shortDescription}
+                    </p>
+                  )}
                   <ProductConfigurator
                     configurations={(product.configurations ?? []).map((c) => c.text)}
                     whatsappNumber={wa.number}

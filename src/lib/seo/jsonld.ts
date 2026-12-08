@@ -125,7 +125,7 @@ export function productJsonLd(
     '@context': 'https://schema.org',
     '@type': 'Product',
     name: product.name,
-    description: product.meta?.description || product.shortDescription,
+    description: product.meta?.description || product.shortDescription || undefined,
     image: images.length ? images : undefined,
     url: absoluteUrl(path),
     category,

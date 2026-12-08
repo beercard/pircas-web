@@ -475,7 +475,7 @@ export function BuyBox({
         >
           <WhatsAppIcon className="size-7 shrink-0 text-whatsapp" />
           <span className="flex flex-col text-sm">
-            <span className="font-semibold">¿Necesitás otra medida?</span>
+            <span className="font-semibold">¿No encontrás tu medida?</span>
             <span className="font-normal text-muted">
               Fabricamos a medida: pedinos el precio por WhatsApp
             </span>

@@ -70,10 +70,11 @@ export function detectLine(text: string): BuiltProduct['line'] {
   return null
 }
 
-/** Primera oración útil de la descripción, para tarjetas y buscadores (máx. ~180 caracteres). */
+/** Primera oración útil de la descripción, para tarjetas y buscadores (máx. ~180 caracteres).
+ * Sin descripción en la planilla queda vacía: no se inventa texto. */
 export function shortFrom(name: string, paragraphs: string[]): string {
   const first = paragraphs[0]?.replace(/\s+/g, ' ').trim()
-  if (!first) return `${name}.`
+  if (!first) return ''
   const sentence = first.match(/^.+?[.!?](?=\s|$)/)?.[0] ?? first
   return sentence.length <= 180 ? sentence : `${sentence.slice(0, 177).trimEnd()}…`
 }

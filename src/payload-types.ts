@@ -175,7 +175,7 @@ export interface Product {
   /**
    * Se muestra en tarjetas, listados y buscadores.
    */
-  shortDescription: string;
+  shortDescription?: string | null;
   /**
    * Texto largo que se muestra debajo de las fotos en la página del producto.
    */

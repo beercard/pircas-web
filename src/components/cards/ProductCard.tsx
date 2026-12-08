@@ -36,7 +36,7 @@ export function ProductCard({
           <span className="text-[0.656rem] tracking-[0.24em] text-muted uppercase">{category}</span>
         )}
         <h3 className="text-lg leading-tight tracking-[-0.01em]">{product.name}</h3>
-        {showDescription && (
+        {showDescription && product.shortDescription && (
           <span className="text-[0.84rem] leading-normal font-normal text-muted">
             {product.shortDescription}
           </span>

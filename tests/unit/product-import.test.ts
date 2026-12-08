@@ -338,7 +338,7 @@ describe('planilla de productos: datos de la tienda', () => {
       { label: 'Mano de apertura', values: ['Derecha', 'Izquierda'] },
     ])
     expect(p.shop.colors).toEqual([])
-    expect(p.shortDescription).toBe('Puerta 0,80 x 2,05 modelo 210 con postigo.')
+    expect(p.shortDescription).toBe('')
   })
 
   it('sin precio: se carga pero no se vende', () => {
