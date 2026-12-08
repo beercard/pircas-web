@@ -232,7 +232,7 @@ export const Products: CollectionConfig<'products'> = {
                           label: 'Medida',
                           type: 'text',
                           required: true,
-                          admin: { width: '22%', placeholder: 'Ej: 1,20 × 1,10 m' },
+                          admin: { width: '18%', placeholder: 'Ej: 1,20 × 1,10 m' },
                         },
                         {
                           name: 'color',
@@ -242,13 +242,13 @@ export const Products: CollectionConfig<'products'> = {
                             { label: 'Blanco', value: 'blanco' },
                             { label: 'Negro', value: 'negro' },
                           ],
-                          admin: { width: '15%', description: 'Vacío = todos.' },
+                          admin: { width: '12%', description: 'Vacío = todos.' },
                         },
                         {
                           name: 'option',
                           label: 'Opción',
                           type: 'text',
-                          admin: { width: '20%', description: 'Vacío = sin opciones.' },
+                          admin: { width: '16%', description: 'Vacío = sin opciones.' },
                         },
                         {
                           name: 'price',
@@ -256,15 +256,25 @@ export const Products: CollectionConfig<'products'> = {
                           type: 'number',
                           required: true,
                           min: 1,
-                          admin: { width: '16%' },
+                          admin: { width: '14%' },
                         },
                         {
                           name: 'salePrice',
                           label: 'Promocional',
                           type: 'number',
                           min: 0,
-                          admin: { width: '15%' },
+                          admin: { width: '14%' },
                           validate: menorQuePrecio,
+                        },
+                        {
+                          name: 'availability',
+                          label: 'Disponibilidad',
+                          type: 'select',
+                          options: [
+                            { label: 'Stock', value: 'in_stock' },
+                            { label: 'A pedido', value: 'made_to_order' },
+                          ],
+                          admin: { width: '14%', description: 'Vacío = la del producto.' },
                         },
                         {
                           name: 'soldOut',

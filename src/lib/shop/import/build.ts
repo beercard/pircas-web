@@ -6,6 +6,10 @@
  *     "Vidrio simple / DVH" (Modena: el DVH cambia el precio al de la columna L).
  *   - Mosquitero y reja: opcionales con precio (casillas en la ficha). Vacío = no se ofrece.
  *   - Precio de lista = 3 cuotas; precio en efectivo = % de descuento del producto.
+ * Ajuste del 8/12/2026 (puertas exteriores y placas de una hoja): un producto por modelo, con
+ * el ancho como variante. Las filas con el mismo nombre y la medida en "Variante" llegan
+ * juntas (`row.sizes`): cada una es una medida con su precio y su disponibilidad. La mano de
+ * apertura va en la columna "Mano de apertura".
  */
 import type { ImportRow } from './parse'
 
@@ -16,7 +20,14 @@ export type BuiltShop = {
   sku: string
   measure: string | null
   colors: ('blanco' | 'negro')[]
-  variants: { measure: string; option: string; price: number; salePrice: null; soldOut: false }[]
+  variants: {
+    measure: string
+    option: string | null
+    price: number
+    salePrice: null
+    soldOut: false
+    availability: 'in_stock' | 'made_to_order' | null
+  }[]
   optionLabel: string | null
   choices: { label: string; values: string[] }[]
   accessories: { kind: 'mosquitero' | 'reja'; price: number }[]
@@ -90,13 +101,18 @@ export function splitParagraphs(text: string | null): string[] {
 
 export function buildProduct(row: ImportRow): BuiltProduct {
   const warnings: string[] = []
-  const measure = measureFromName(row.name)
+  const sizes = row.sizes ?? []
+  const measure = sizes.length ? null : measureFromName(row.name)
   const variant = norm(row.variant ?? '')
+  const handing = norm(row.handing ?? '')
   const paragraphs = splitParagraphs(row.description)
 
   const choices: BuiltShop['choices'] = []
-  if (variant.includes('derecha') && variant.includes('izquierda'))
-    choices.push({ label: 'Mano de apertura', values: ['Derecha', 'Izquierda'] })
+  const hands = [
+    ...(/derech/.test(variant) || /derech/.test(handing) ? ['Derecha'] : []),
+    ...(/izquierd/.test(variant) || /izquierd/.test(handing) ? ['Izquierda'] : []),
+  ]
+  if (hands.length) choices.push({ label: 'Mano de apertura', values: hands })
 
   const colors: BuiltShop['colors'] = /\bblanc[ao]\b/.test(variant)
     ? ['blanco']
@@ -109,9 +125,10 @@ export function buildProduct(row: ImportRow): BuiltProduct {
   if (variant.includes('dvh') && row.price) {
     if (row.dvhPrice && row.dvhPrice > row.price) {
       const m = measure ?? row.name
+      const base = { salePrice: null, soldOut: false, availability: null } as const
       variants = [
-        { measure: m, option: 'Vidrio simple', price: row.price, salePrice: null, soldOut: false },
-        { measure: m, option: 'DVH', price: row.dvhPrice, salePrice: null, soldOut: false },
+        { ...base, measure: m, option: 'Vidrio simple', price: row.price },
+        { ...base, measure: m, option: 'DVH', price: row.dvhPrice },
       ]
       optionLabel = 'Vidrio'
     } else {
@@ -121,13 +138,43 @@ export function buildProduct(row: ImportRow): BuiltProduct {
     }
   }
 
+  // Varias medidas (un producto por modelo): cada una con su precio y disponibilidad.
+  let price = row.price
+  let cash = row.cashPrice
+  let availability = row.availability ?? 'made_to_order'
+  if (sizes.length) {
+    if (variants.length)
+      warnings.push(`${row.code}: tiene varias medidas; el vidrio DVH no se ofrece en este caso.`)
+    const priced = sizes.filter((s) => s.price !== null)
+    for (const s of sizes)
+      if (s.price === null) warnings.push(`${s.code}: la medida ${s.measure} no tiene precio, no se ofrece.`)
+    variants = priced.map((s) => ({
+      measure: measureFromName(s.measure) ?? s.measure,
+      option: null,
+      price: s.price!,
+      salePrice: null,
+      soldOut: false,
+      availability: s.availability ?? 'made_to_order',
+    }))
+    optionLabel = null
+    const cheapest = priced.reduce<(typeof priced)[number] | null>(
+      (min, s) => (!min || s.price! < min.price! ? s : min),
+      null,
+    )
+    price = cheapest?.price ?? null
+    cash = cheapest?.cashPrice ?? null
+    // En el listado: "Stock" si alguna medida está en stock (la ficha dice cuál).
+    availability = priced.some((s) => s.availability === 'in_stock') ? 'in_stock' : 'made_to_order'
+  }
+
   const accessories: BuiltShop['accessories'] = []
   if (row.mosquitero) accessories.push({ kind: 'mosquitero', price: row.mosquitero })
   if (row.reja) accessories.push({ kind: 'reja', price: row.reja })
 
-  const sellable = row.price !== null
+  const sellable = price !== null
   if (!sellable) warnings.push(`${row.code}: sin precio, se carga pero no se vende hasta tenerlo.`)
-  if (!measure) warnings.push(`${row.code}: el nombre no tiene la medida (ancho x alto).`)
+  if (!measure && !sizes.length)
+    warnings.push(`${row.code}: el nombre no tiene la medida (ancho x alto).`)
 
   return {
     code: row.code,
@@ -139,7 +186,7 @@ export function buildProduct(row: ImportRow): BuiltProduct {
     warnings,
     shop: {
       enabled: sellable,
-      price: row.price,
+      price,
       salePrice: null,
       sku: row.code,
       measure,
@@ -148,8 +195,8 @@ export function buildProduct(row: ImportRow): BuiltProduct {
       optionLabel,
       choices,
       accessories,
-      transferDiscount: cashDiscount(row.price, row.cashPrice),
-      availability: row.availability ?? 'made_to_order',
+      transferDiscount: cashDiscount(price, cash),
+      availability,
     },
   }
 }

@@ -19,7 +19,7 @@ import { richText } from '@/seed/helpers'
 import { slugify } from '@/lib/slugify'
 
 import { buildProduct, type BuiltProduct } from './build'
-import type { ImportRow } from './parse'
+import { rowCodes, type ImportRow } from './parse'
 import { resolveRelated, type RelatedCandidate } from './related'
 
 /** Contexto de los guardados: la marca de agua se aplica igual (una vez por foto). */
@@ -80,6 +80,17 @@ export type RowResult = {
   id?: number
   message?: string
   photo?: 'found' | 'kept' | 'none'
+  /** Productos sueltos (uno por medida) que pasaron a ser medidas de este y salieron de la tienda. */
+  merged?: number
+}
+
+/** El producto de la base para una fila: el de su código o, si no, el de alguna de sus medidas. */
+export function currentFor(row: ImportRow, existing: Map<string, Product>): Product | undefined {
+  for (const code of rowCodes(row)) {
+    const p = existing.get(code.toUpperCase())
+    if (p) return p
+  }
+  return undefined
 }
 
 // --- Categorías ---------------------------------------------------------------------------
@@ -380,9 +391,10 @@ export function isUnchanged(p: Product, d: Desired): boolean {
     (s.measure ?? null) === d.shop.measure &&
     sameJson([...(s.colors ?? [])].sort(), [...d.shop.colors].sort()) &&
     sameJson(
-      pick(s.variants, ['measure', 'option', 'price']),
-      pick(d.shop.variants, ['measure', 'option', 'price']),
+      pick(s.variants, ['measure', 'option', 'price', 'availability']),
+      pick(d.shop.variants, ['measure', 'option', 'price', 'availability']),
     ) &&
+    (s.sku ?? null) === d.shop.sku &&
     (s.optionLabel ?? null) === d.shop.optionLabel &&
     sameJson(pick(s.choices, ['label', 'values']), d.shop.choices) &&
     sameJson(pick(s.accessories, ['kind', 'price']), d.shop.accessories) &&
@@ -417,11 +429,7 @@ export async function upsertRows(
   session?: ImportSession,
 ): Promise<RowResult[]> {
   const s = session ?? (await startSession(payload, req))
-  const existing = await productsByCode(
-    payload,
-    req,
-    rows.map((r) => r.code),
-  )
+  const existing = await productsByCode(payload, req, rows.flatMap(rowCodes))
   const results: RowResult[] = []
 
   for (const row of rows) {
@@ -429,7 +437,15 @@ export async function upsertRows(
     try {
       const category = await ensureCategory(payload, req, s.categories, row, s.order)
       const line = built.line ? s.lines.get(built.line) : undefined
-      const current = existing.get(row.code.toUpperCase())
+      const current = currentFor(row, existing)
+      // Las otras medidas que estaban cargadas como productos sueltos: salen de la tienda.
+      const superseded = rowCodes(row)
+        .map((c) => existing.get(c.toUpperCase()))
+        .filter(
+          (p, i, list): p is Product =>
+            Boolean(p) && p!.id !== current?.id && list.findIndex((x) => x?.id === p!.id) === i,
+        )
+        .filter((p) => p.shop?.enabled || p._status === 'published')
       const desired: Desired = {
         name: built.name,
         shortDescription: built.shortDescription || null,
@@ -456,12 +472,17 @@ export async function upsertRows(
         } else if (hasPhoto) photo = 'kept'
       } else if (hasPhoto) photo = 'kept'
 
-      if (current && !images.featuredImage && isUnchanged(current, desired)) {
+      if (current && !images.featuredImage && !superseded.length && isUnchanged(current, desired)) {
         results.push({ code: row.code, name: row.name, action: 'unchanged', id: current.id, photo })
         continue
       }
 
+      // Un producto suelto que pasa a reunir varias medidas cambia de nombre: la URL también
+      // ("puerta-0-70-x-2-00-modelo-103" → "puerta-modelo-103").
+      const renamed =
+        current && row.sizes && current.name !== built.name ? slugify(built.name) : null
       const data = {
+        ...(renamed ? { slug: await freeSlug(payload, req, renamed, current!.id) } : {}),
         name: desired.name,
         shortDescription: desired.shortDescription,
         ...(desired.description ? { description: desired.description } : {}),
@@ -494,6 +515,7 @@ export async function upsertRows(
             overrideAccess: true,
             context: ctx(),
           })
+      if (superseded.length) await hideProducts(payload, req, superseded.map((p) => p.id))
       results.push({
         code: row.code,
         name: row.name,
@@ -501,6 +523,7 @@ export async function upsertRows(
         id: doc.id,
         photo,
         message: built.warnings.join(' ') || undefined,
+        ...(superseded.length ? { merged: superseded.length } : {}),
       })
     } catch (err) {
       payload.logger.error({ err, code: row.code }, 'import: no se pudo guardar el producto')
@@ -513,6 +536,30 @@ export async function upsertRows(
     }
   }
   return results
+}
+
+/** Slug libre (si otro producto ya lo usa, se le agrega -2, -3…). */
+async function freeSlug(
+  payload: Payload,
+  req: PayloadRequest,
+  base: string,
+  selfId: number,
+): Promise<string> {
+  const { docs } = await payload.find({
+    collection: 'products',
+    where: { slug: { like: base } },
+    limit: 200,
+    depth: 0,
+    draft: true,
+    pagination: false,
+    req,
+    overrideAccess: true,
+    select: { slug: true },
+  })
+  const taken = new Set(docs.filter((d) => d.id !== selfId).map((d) => d.slug))
+  let slug = base
+  for (let i = 2; taken.has(slug); i++) slug = `${base}-${i}`
+  return slug
 }
 
 /** Candidatos para "También te puede interesar" (todos los productos de la planilla). */
@@ -613,17 +660,30 @@ export async function previewRows(
   payload: Payload,
   req: PayloadRequest,
   rows: ImportRow[],
-): Promise<{ create: string[]; update: string[]; noPrice: string[]; warnings: string[] }> {
+): Promise<{
+  create: string[]
+  update: string[]
+  noPrice: string[]
+  warnings: string[]
+  /** Productos con varias medidas: "Puerta modelo 103: 3 medidas (0,70, 0,80 y 0,90)". */
+  grouped: string[]
+}> {
   const existing = await productsByCode(payload, req)
   const create: string[] = []
   const update: string[] = []
   const noPrice: string[] = []
   const warnings: string[] = []
+  const grouped: string[] = []
   for (const row of rows) {
     const built = buildProduct(row)
-    ;(existing.has(row.code.toUpperCase()) ? update : create).push(row.code)
+    ;(currentFor(row, existing) ? update : create).push(row.code)
+    if (row.sizes && row.sizes.length > 1) {
+      const widths = row.sizes.map((s) => s.measure.split(' x ')[0])
+      const list = `${widths.slice(0, -1).join(', ')} y ${widths.at(-1)}`
+      grouped.push(`${row.name}: ${row.sizes.length} medidas (${list})`)
+    }
     if (!built.sellable) noPrice.push(row.code)
     warnings.push(...built.warnings.filter((w) => !w.includes('sin precio')))
   }
-  return { create, update, noPrice, warnings }
+  return { create, update, noPrice, warnings, grouped }
 }

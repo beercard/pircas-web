@@ -10,7 +10,14 @@ import {
   startSession,
   upsertRows,
 } from './apply'
-import { COLUMN_LABELS, parseSheet, pickSheet, type ImportRow, type ParsedSheet } from './parse'
+import {
+  COLUMN_LABELS,
+  parseSheet,
+  pickSheet,
+  rowCodes,
+  type ImportRow,
+  type ParsedSheet,
+} from './parse'
 
 /** Máximo de filas por tanda (cada tanda es una llamada; Vercel corta a los 60 s). */
 export const IMPORT_BATCH = 20
@@ -49,6 +56,20 @@ const rowSchema = z.object({
   hasPhoto: z.boolean(),
   description: z.string().max(20000).nullable(),
   related: z.string().max(2000).nullable(),
+  handing: z.string().max(120).nullable().optional(),
+  sizes: z
+    .array(
+      z.object({
+        row: z.number().int(),
+        code: z.string().min(1).max(60),
+        measure: z.string().min(1).max(40),
+        price: z.number().positive().max(1e10).nullable(),
+        cashPrice: z.number().positive().max(1e10).nullable(),
+        availability: z.enum(['in_stock', 'made_to_order']).nullable(),
+      }),
+    )
+    .max(40)
+    .optional(),
 }) satisfies z.ZodType<ImportRow>
 
 const bodySchema = z.discriminatedUnion('phase', [
@@ -119,7 +140,7 @@ export const importProductsEndpoint: Omit<Endpoint, 'root'> = {
       const missing = await missingFromSheet(
         payload,
         req,
-        sheet.rows.map((r) => r.code),
+        sheet.rows.flatMap(rowCodes),
       )
       return Response.json({
         ok: true,

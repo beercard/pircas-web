@@ -7,6 +7,17 @@
 
 export type ImportAvailability = 'in_stock' | 'made_to_order'
 
+/** Una medida de un producto con varias (filas con el mismo nombre; la medida en "Variante"). */
+export type ImportSize = {
+  row: number
+  code: string
+  /** "0,80 x 2,00" tal como viene en la columna Variante. */
+  measure: string
+  price: number | null
+  cashPrice: number | null
+  availability: ImportAvailability | null
+}
+
 export type ImportRow = {
   /** Fila del Excel (para los mensajes). */
   row: number
@@ -26,9 +37,16 @@ export type ImportRow = {
   hasPhoto: boolean
   description: string | null
   related: string | null
+  /** Columna "Mano de apertura" ("Derecha / Izquierda"): elección sin cambio de precio. */
+  handing?: string | null
+  /**
+   * Producto con varias medidas: las filas que comparten el nombre y traen la medida en
+   * "Variante" se juntan en un solo producto (cada una es una medida con su código y precio).
+   */
+  sizes?: ImportSize[]
 }
 
-export type ColumnKey = Exclude<keyof ImportRow, 'row' | 'hasPhoto'> | 'hasPhoto'
+export type ColumnKey = Exclude<keyof ImportRow, 'row' | 'hasPhoto' | 'sizes'> | 'hasPhoto'
 
 /** Encabezados aceptados (sin tildes ni mayúsculas; alcanza con que empiecen así). */
 const COLUMNS: Record<ColumnKey, string[]> = {
@@ -47,6 +65,7 @@ const COLUMNS: Record<ColumnKey, string[]> = {
   hasPhoto: ['hay foto'],
   description: ['descripcion'],
   related: ['productos afines', 'afines'],
+  handing: ['mano de apertura', 'mano'],
 }
 
 export const REQUIRED_COLUMNS: ColumnKey[] = ['code', 'category', 'name', 'price']
@@ -67,6 +86,7 @@ export const COLUMN_LABELS: Record<ColumnKey, string> = {
   hasPhoto: '¿Hay foto?',
   description: 'Descripción completa',
   related: 'Productos afines',
+  handing: 'Mano de apertura',
 }
 
 /** "¿Hay Foto?" → "hay foto". */
@@ -96,6 +116,7 @@ export function mapColumns(headers: unknown[]): Partial<Record<ColumnKey, number
     'hasPhoto',
     'photo',
     'related',
+    'handing',
     'code',
     'category',
     'name',
@@ -243,10 +264,81 @@ export function parseSheet(name: string, values: unknown[][]): ParsedSheet {
       hasPhoto: !(hasPhotoText === 'no' || hasPhotoText.startsWith('no ')),
       description: text(r, 'description'),
       related: text(r, 'related'),
+      handing: text(r, 'handing'),
     })
   }
-  return { name, rows, issues, missingColumns, columns }
+  return { name, rows: groupSizes(rows, issues), missingColumns, columns, issues }
 }
+
+const SIZE = /^\s*(\d+(?:,\d+)?)\s*[x×]\s*(\d+(?:,\d+)?)\s*m?\s*$/i
+const fold = (s: string) =>
+  s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/\s+/g, ' ').trim()
+
+/** "0,8 x 2" → "0,80 x 2,00" (mismo formato que los nombres). */
+const twoDecimals = (n: string) => {
+  const [int, dec = ''] = n.split(',')
+  return `${int},${dec.padEnd(2, '0')}`
+}
+
+/**
+ * Junta en un producto las filas con el mismo nombre (y categoría) que traen la medida en la
+ * columna "Variante" (ej: "Puerta modelo 103" en 0,70, 0,80 y 0,90). El producto toma el
+ * código, la foto, la descripción y los afines de la primera fila; cada fila es una medida
+ * con su código y su precio. Las demás filas quedan como están.
+ */
+export function groupSizes(rows: ImportRow[], issues: SheetIssue[] = []): ImportRow[] {
+  const out: ImportRow[] = []
+  const groups = new Map<string, ImportRow>()
+  for (const r of rows) {
+    const m = r.variant?.match(SIZE)
+    if (!m) {
+      out.push(r)
+      continue
+    }
+    const size: ImportSize = {
+      row: r.row,
+      code: r.code,
+      measure: `${twoDecimals(m[1])} x ${twoDecimals(m[2])}`,
+      price: r.price,
+      cashPrice: r.cashPrice,
+      availability: r.availability,
+    }
+    const key = `${fold(r.category)}|${fold(r.name)}`
+    const g = groups.get(key)
+    if (!g) {
+      const product: ImportRow = { ...r, variant: null, sizes: [size] }
+      groups.set(key, product)
+      out.push(product)
+      continue
+    }
+    if (g.sizes!.some((s) => s.measure === size.measure)) {
+      issues.push({
+        row: r.row,
+        code: r.code,
+        message: `${r.code}: "${r.name}" ya tiene la medida ${size.measure} (fila ${g.sizes!.find((s) => s.measure === size.measure)!.row}); se usa la primera.`,
+      })
+      continue
+    }
+    g.sizes!.push(size)
+    // Lo que falte en la primera fila se toma de las siguientes.
+    g.photo ??= r.photo
+    g.description ??= r.description
+    g.related ??= r.related
+    g.handing ??= r.handing
+    g.mosquitero ??= r.mosquitero
+    g.reja ??= r.reja
+    if (g.price === null && r.price !== null) {
+      g.price = r.price
+      g.cashPrice = r.cashPrice
+    }
+  }
+  return out
+}
+
+/** Todos los códigos de una fila (el del producto y los de cada medida). */
+export const rowCodes = (r: ImportRow): string[] => [
+  ...new Set([r.code, ...(r.sizes ?? []).map((s) => s.code)]),
+]
 
 /** La hoja a importar: la que tiene las columnas obligatorias y más productos. */
 export function pickSheet(sheets: ParsedSheet[], preferred?: string): ParsedSheet | null {

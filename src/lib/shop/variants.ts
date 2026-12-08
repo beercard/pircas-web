@@ -18,6 +18,8 @@ export type VariantRow = VariantKey & {
   price: number
   compare?: number | null
   soldOut?: boolean
+  /** Disponibilidad de esta medida (vacío = la del producto). */
+  availability?: 'in_stock' | 'made_to_order' | null
 }
 
 export type ChoiceGroup = { label: string; values: string[] }

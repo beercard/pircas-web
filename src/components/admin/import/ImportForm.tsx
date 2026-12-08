@@ -13,7 +13,13 @@ type Preview = {
   rows?: ImportRow[]
   issues?: string[]
   columns?: string[]
-  plan?: { create: string[]; update: string[]; noPrice: string[]; warnings: string[] }
+  plan?: {
+    create: string[]
+    update: string[]
+    noPrice: string[]
+    warnings: string[]
+    grouped?: string[]
+  }
   missing?: { id: number; name: string }[]
   batch?: number
 }
@@ -25,6 +31,7 @@ type RowResult = {
   id?: number
   message?: string
   photo?: 'found' | 'kept' | 'none'
+  merged?: number
 }
 
 type Done = {
@@ -215,6 +222,23 @@ export function ImportForm({ apiRoute, adminRoute }: { apiRoute: string; adminRo
           </ul>
           <p className="pi__cols">Columnas reconocidas: {preview.columns?.join(' · ')}</p>
 
+          {(plan.grouped?.length ?? 0) > 0 && (
+            <details className="pi__note">
+              <summary>
+                {plural(
+                  plan.grouped!.length,
+                  'producto con varias medidas (el ancho se elige en la ficha)',
+                  'productos con varias medidas (el ancho se elige en la ficha)',
+                )}
+              </summary>
+              <ul className="pi__list">
+                {plan.grouped!.map((m, i) => (
+                  <li key={i}>{m}</li>
+                ))}
+              </ul>
+            </details>
+          )}
+
           {(preview.issues?.length ?? 0) + plan.warnings.length > 0 && (
             <details className="pp__warn" open={Boolean(preview.issues?.length)}>
               <summary>
@@ -313,6 +337,7 @@ function ImportResult({ done, adminRoute }: { done: Done; adminRoute: string }) 
   const errors = done.results.filter((r) => r.action === 'error')
   const notes = done.results.filter((r) => r.message && r.action !== 'error')
   const noPhoto = done.results.filter((r) => r.photo === 'none' && r.action !== 'error')
+  const merged = done.results.reduce((n, r) => n + (r.merged ?? 0), 0)
   return (
     <section className="pi__done" aria-label="Resultado">
       <h2>Listo</h2>
@@ -329,6 +354,12 @@ function ImportResult({ done, adminRoute }: { done: Done; adminRoute: string }) 
         <li>
           <b>{done.related}</b> con “También te puede interesar” actualizado
         </li>
+        {merged > 0 && (
+          <li className="is-warn">
+            <b>{merged}</b> productos sueltos por medida pasaron a ser medidas de otro (salieron de la
+            tienda)
+          </li>
+        )}
         {done.hidden > 0 && (
           <li className="is-warn">
             <b>{done.hidden}</b> sacados de la tienda

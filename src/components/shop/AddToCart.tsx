@@ -262,7 +262,9 @@ export function BuyBox({
         `Hola PIRCAS, necesito "${product.name}" en una medida especial.\nMedida (ancho × alto): \n${color ? `Color: ${colors.find((c) => c.value === color)?.label ?? color}\n` : ''}${pathFor('products', product.slug)}`,
       )}`
     : null
-  const status = AVAILABILITY.find((a) => a.value === product.availability)
+  // Cada medida puede tener su disponibilidad (ej: la 0,80 en stock y la 0,90 a pedido).
+  const availability = variant?.availability ?? product.availability
+  const status = AVAILABILITY.find((a) => a.value === availability)
 
   return (
     <div className="flex flex-col gap-5">
@@ -423,14 +425,14 @@ export function BuyBox({
       )}
 
       <ul className="flex flex-col gap-2.5 text-sm font-normal">
-        {status && product.availability !== 'available' && !soldOut && (
+        {status && availability !== 'available' && !soldOut && (
           <li
             className={cn(
               'flex gap-2.5 font-semibold',
-              product.availability === 'in_stock' ? 'text-success' : 'text-ink',
+              availability === 'in_stock' ? 'text-success' : 'text-ink',
             )}
           >
-            {product.availability === 'in_stock' ? (
+            {availability === 'in_stock' ? (
               <Check aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
             ) : (
               <Clock aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-brand" />

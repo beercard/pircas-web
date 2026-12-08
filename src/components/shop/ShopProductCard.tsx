@@ -20,8 +20,9 @@ export function ShopProductCard({
 }) {
   const href = pathFor('products', product.slug)
   // "Stock · retiro inmediato" / "A pedido" (sin stock va como cartel sobre la foto).
-  const availability =
-    product.availability === 'in_stock' || product.availability === 'made_to_order'
+  const availability = product.partialStock
+    ? 'Stock en algunas medidas'
+    : product.availability === 'in_stock' || product.availability === 'made_to_order'
       ? AVAILABILITY.find((a) => a.value === product.availability)?.label
       : null
   return (

@@ -240,6 +240,10 @@ export interface Product {
           option?: string | null;
           price: number;
           salePrice?: number | null;
+          /**
+           * Vacío = la del producto.
+           */
+          availability?: ('in_stock' | 'made_to_order') | null;
           soldOut?: boolean | null;
           id?: string | null;
         }[]
@@ -2418,6 +2422,7 @@ export interface ProductsSelect<T extends boolean = true> {
               option?: T;
               price?: T;
               salePrice?: T;
+              availability?: T;
               soldOut?: T;
               id?: T;
             };

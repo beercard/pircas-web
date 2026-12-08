@@ -18,6 +18,7 @@ import * as migration_20261202_212925_medios_de_pago from './20261202_212925_med
 import * as migration_20261203_120000_reparar_fotos_vacias from './20261203_120000_reparar_fotos_vacias';
 import * as migration_20261207_214851_tienda_por_medida from './20261207_214851_tienda_por_medida';
 import * as migration_20261208_120000_importar_planilla from './20261208_120000_importar_planilla';
+import * as migration_20261208_190000_variantes_disponibilidad from './20261208_190000_variantes_disponibilidad';
 import * as migration_20261208_180000_resumen_sin_texto_propio from './20261208_180000_resumen_sin_texto_propio';
 
 export const migrations = [
@@ -114,7 +115,7 @@ export const migrations = [
   {
     up: migration_20261207_214851_tienda_por_medida.up,
     down: migration_20261207_214851_tienda_por_medida.down,
-    name: '20261207_214851_tienda_por_medida'
+    name: '20261207_214851_tienda_por_medida',
   },
   {
     up: migration_20261208_120000_importar_planilla.up,
@@ -124,6 +125,11 @@ export const migrations = [
   {
     up: migration_20261208_180000_resumen_sin_texto_propio.up,
     down: migration_20261208_180000_resumen_sin_texto_propio.down,
-    name: '20261208_180000_resumen_sin_texto_propio',
+    name: '20261208_180000_resumen_sin_texto_propio'
+  },
+  {
+    up: migration_20261208_190000_variantes_disponibilidad.up,
+    down: migration_20261208_190000_variantes_disponibilidad.down,
+    name: '20261208_190000_variantes_disponibilidad',
   },
 ];

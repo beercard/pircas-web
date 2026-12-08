@@ -389,3 +389,70 @@ describe('planilla de productos: productos afines', () => {
     for (const c of candidates) expect(related(c.code)).not.toContain(c.code)
   })
 })
+
+describe('planilla de productos: un producto por modelo, el ancho como variante', () => {
+  const H = [...HEADERS, 'Mano de apertura']
+  const door = (code: string, name: string, variant: string | null, avail: string, price: number) => {
+    const r: unknown[] = new Array(H.length).fill(null)
+    r[0] = code
+    r[1] = 'Puertas exteriores'
+    r[2] = 'Con vidrio'
+    r[3] = name
+    r[4] = variant
+    r[6] = avail
+    r[7] = price
+    r[8] = Math.round(price * 0.9)
+    r[12] = 'puerta-103'
+    r[H.length - 1] = variant ? 'Derecha / Izquierda' : null
+    return r
+  }
+  const sheet = parseSheet('Productos', [
+    H,
+    door('PE103-70', 'Puerta modelo 103', '0,70 x 2,00', 'Stock', 240917),
+    door('PE103-80', 'Puerta modelo 103', '0,80 x 2,00', 'Stock', 254813),
+    door('PE103-90', 'Puerta modelo 103', '0,90 x 2,00', 'A pedido', 268795),
+    door('PE103-120', 'Puerta 1,20 x 2,00 modelo 103 hoja y media', null, 'A pedido', 395434),
+    door('PIC-60', 'Puerta placa cedrillo', '0,6 x 2,05', 'A pedido', 126855),
+    door('PIC-60B', 'Puerta placa cedrillo', '0,60 x 2,05', 'A pedido', 1),
+  ])
+
+  it('junta las filas con el mismo nombre; la hoja y media queda aparte', () => {
+    expect(sheet.missingColumns).toEqual([])
+    expect(sheet.rows.map((r) => [r.code, r.sizes?.length ?? 0])).toEqual([
+      ['PE103-70', 3],
+      ['PE103-120', 0],
+      ['PIC-60', 1],
+    ])
+    // Medida repetida en el mismo producto: aviso y se usa la primera.
+    expect(sheet.issues.some((i) => i.code === 'PIC-60B')).toBe(true)
+  })
+
+  it('cada ancho es una medida con su precio y disponibilidad; mano de apertura sin precio', () => {
+    const p = buildProduct(sheet.rows[0])
+    expect(p.name).toBe('Puerta modelo 103')
+    expect(p.warnings).toEqual([])
+    expect(p.shop.measure).toBeNull()
+    expect(p.shop.price).toBe(240917)
+    expect(p.shop.transferDiscount).toBe(10)
+    expect(p.shop.availability).toBe('in_stock')
+    expect(p.shop.variants.map((v) => [v.measure, v.price, v.availability])).toEqual([
+      ['0,70 × 2,00 m', 240917, 'in_stock'],
+      ['0,80 × 2,00 m', 254813, 'in_stock'],
+      ['0,90 × 2,00 m', 268795, 'made_to_order'],
+    ])
+    expect(p.shop.choices).toEqual([
+      { label: 'Mano de apertura', values: ['Derecha', 'Izquierda'] },
+    ])
+  })
+
+  it('la medida se normaliza a dos decimales', () => {
+    expect(buildProduct(sheet.rows[2]).shop.variants[0].measure).toBe('0,60 × 2,05 m')
+  })
+
+  it('la hoja y media sigue con la medida en el nombre', () => {
+    const p = buildProduct(sheet.rows[1])
+    expect(p.shop.measure).toBe('1,20 × 2,00 m')
+    expect(p.shop.variants).toEqual([])
+    expect(p.shop.choices).toEqual([])
+  })
+})

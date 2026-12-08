@@ -173,6 +173,8 @@ export type ShopProduct = {
   /** Hay que elegir algo antes de comprar (medida, opción con precio o elección). */
   needsChoice: boolean
   availability: Availability
+  /** Hay medidas en stock y otras a pedido (la tarjeta dice "Stock en algunas medidas"). */
+  partialStock: boolean
   deliveryTime: string | null
   sku: string | null
   featured: boolean
@@ -190,6 +192,7 @@ export function variantRows(p: Product): (VariantRow & { sale: number | null })[
             price: v.price,
             sale: v.salePrice ?? null,
             soldOut: Boolean(v.soldOut),
+            availability: v.availability ?? null,
           },
         ]
       : [],
@@ -298,6 +301,9 @@ export function toShopProduct(
     needsChoice: rows.length > 0 || choices.some((c) => c.values.length > 1) || rowColors.size > 1,
     availability:
       rows.length > 0 && !buyable.length ? 'out_of_stock' : (shop.availability ?? 'available'),
+    partialStock:
+      buyable.some((r) => r.availability === 'in_stock') &&
+      buyable.some((r) => r.availability === 'made_to_order'),
     deliveryTime: shop.deliveryTime?.trim() || config.deliveryTime,
     sku: shop.sku?.trim() || null,
     featured: Boolean(p.featured),
