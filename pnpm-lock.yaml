@@ -8,7 +8,6 @@ overrides:
   cross-spawn@7: ^7.1.1
   dompurify@3: ^3.5.0
   source-map-js@1: ^1.2.2
-  vite: ^7.3.8
   undici@6: ^6.29.1
   undici@7: ^7.30.1
   ws@8: ^8.23.0
@@ -2286,7 +2285,7 @@ packages:
     resolution: {integrity: sha512-fKShNpKZzupWZuY0z7egydvL0sqW4INEZBEExMBMAa6izlENEVHwoXgdaTCaBZ5fwlr4xf2o1wXC83n9RpO+NA==}
     peerDependencies:
       msw: ^2.4.9
-      vite: ^7.3.8
+      vite: ^6.0.0 || ^7.0.0 || ^8.0.0
     peerDependenciesMeta:
       msw:
         optional: true
@@ -4959,7 +4958,7 @@ packages:
   vite-tsconfig-paths@6.0.5:
     resolution: {integrity: sha512-f/WvY6ekHykUF1rWJUAbCU7iS/5QYDIugwpqJA+ttwKbxSbzNlqlE8vZSrsnxNQciUW+z6lvhlXMaEyZn9MSig==}
     peerDependencies:
-      vite: ^7.3.8
+      vite: '*'
 
   vite@7.3.8:
     resolution: {integrity: sha512-3tTi78MAKhVk9h+YZVXMQ8POmneJuE97QUPAWtJghHzhH7BAyiqQOC2KZh1DWOsu/USB2cRXhznPByaabvYXfw==}
@@ -5017,7 +5016,7 @@ packages:
       '@vitest/ui': 4.1.12
       happy-dom: ^21.0.4
       jsdom: '*'
-      vite: ^7.3.8
+      vite: ^6.0.0 || ^7.0.0 || ^8.0.0
     peerDependenciesMeta:
       '@edge-runtime/vm':
         optional: true
