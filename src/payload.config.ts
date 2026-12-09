@@ -1,3 +1,4 @@
+import './lib/env-file'
 import { postgresAdapter } from '@payloadcms/db-postgres'
 import { es } from '@payloadcms/translations/languages/es'
 import path from 'path'
