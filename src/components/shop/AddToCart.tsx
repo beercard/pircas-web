@@ -2,7 +2,7 @@
 
 import { Check, Clock, Minus, Plus, ShieldCheck, ShoppingCart, Store, Truck } from 'lucide-react'
 import Link from 'next/link'
-import { useRouter } from 'next/navigation'
+import { useRouter, useSearchParams } from 'next/navigation'
 import { useEffect, useState } from 'react'
 
 import { TrackedAnchor } from '@/components/analytics/TrackedAnchor'
@@ -199,7 +199,15 @@ export function BuyBox({
   const labels = useShopLabels()
   const rows = product.variants ?? []
   const measures = measuresOf(rows)
-  const first = rows.find((r) => !r.soldOut) ?? rows[0]
+  // Link con la medida elegida (?medida=…&opcion=…, ej. desde Google Shopping): la ficha abre
+  // con esa combinación y su precio.
+  const params = useSearchParams()
+  const linked = rows.find(
+    (r) =>
+      r.measure === params.get('medida') &&
+      (!params.get('opcion') || r.option === params.get('opcion')),
+  )
+  const first = linked ?? rows.find((r) => !r.soldOut) ?? rows[0]
   const [wanted, setWanted] = useState<{
     measure: string | null
     color: string | null

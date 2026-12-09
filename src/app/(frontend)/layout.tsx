@@ -12,7 +12,12 @@ import { JsonLd } from '@/components/seo/JsonLd'
 import { ShopLabelsProvider } from '@/components/shop/ShopLabels'
 import { isDraftMode } from '@/lib/data/client'
 import { mediaVariant } from '@/lib/media'
-import { getSeoDefaults, getShopSettings, getSiteSettings } from '@/lib/data/globals'
+import {
+  getAnalyticsSettings,
+  getSeoDefaults,
+  getShopSettings,
+  getSiteSettings,
+} from '@/lib/data/globals'
 import { getSiteUrl } from '@/lib/routes'
 import { resolveShopLabels } from '@/lib/shop/labels'
 import { organizationJsonLd, websiteJsonLd } from '@/lib/seo/jsonld'
@@ -32,7 +37,11 @@ const montserrat = Montserrat({
 export const dynamic = 'force-dynamic'
 
 export async function generateMetadata(): Promise<Metadata> {
-  const [seo, settings] = await Promise.all([getSeoDefaults(), getSiteSettings()])
+  const [seo, settings, analytics] = await Promise.all([
+    getSeoDefaults(),
+    getSiteSettings(),
+    getAnalyticsSettings(),
+  ])
   // Tamaños sin recorte antes que el original (por si el original quedó dañado).
   const favicon =
     mediaVariant(settings.favicon, ['mobile', 'tablet', 'desktop', 'original'])?.url ?? null
@@ -51,6 +60,10 @@ export async function generateMetadata(): Promise<Metadata> {
           apple: { url: '/brand/apple-icon.png', type: 'image/png', sizes: '180x180' },
         },
     robots: seo.noindexSite ? { index: false, follow: false } : undefined,
+    // Verificación de Google Search Console / Merchant Center (Configuración → Analítica).
+    verification: analytics.googleSiteVerification
+      ? { google: analytics.googleSiteVerification }
+      : undefined,
   }
 }
 

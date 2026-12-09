@@ -32,6 +32,26 @@ export const Analytics: GlobalConfig = {
       admin: { description: 'La parte después de la barra en "AW-123/abcDEF". Opcional.' },
     },
     idField('metaPixelId', 'Meta Pixel (Facebook/Instagram)', /^\d{10,20}$/, '1320462883175772'),
+    {
+      name: 'googleSiteVerification',
+      label: 'Verificación de Google (Search Console / Merchant Center)',
+      type: 'text',
+      admin: {
+        description:
+          'Si Google pide verificar el sitio con una etiqueta HTML, pegá acá la etiqueta completa (<meta name="google-site-verification" content="…">) o solo el código.',
+      },
+      // Se guarda solo el código, aunque se pegue la etiqueta entera.
+      hooks: {
+        beforeValidate: [
+          ({ value }) =>
+            typeof value === 'string'
+              ? (value.match(/content=["']([^"']+)["']/)?.[1] ?? value).trim() || null
+              : value,
+        ],
+      },
+      validate: (v: string | null | undefined) =>
+        !v || /^[\w-]{10,100}$/.test(v) || 'Pegá el código que da Google (letras, números y guiones).',
+    },
   ],
   hooks: { afterChange: [revalidateGlobalHook('analytics')] },
 }

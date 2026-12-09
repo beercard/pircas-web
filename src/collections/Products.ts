@@ -117,6 +117,11 @@ export const Products: CollectionConfig<'products'> = {
               hint: 'La que se ve en tarjetas y listados. Horizontal, idealmente 1600 px de ancho. Sin foto, la tienda muestra una imagen genérica.',
             }),
             galleryField({ label: 'Más fotos' }),
+            imageField({
+              name: 'merchantImage',
+              label: 'Foto para Google Shopping (opcional)',
+              hint: 'Solo si la foto principal tiene el logo de Pircas: Google Shopping rechaza fotos con logos o textos encima. Subí acá la misma foto sin logo (no se le pone marca de agua).',
+            }),
           ],
         },
         {

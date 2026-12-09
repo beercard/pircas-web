@@ -73,6 +73,18 @@ export const Media: CollectionConfig = {
       },
     },
     {
+      name: 'cleanUrl',
+      label: 'Foto sin logo (Google Shopping)',
+      type: 'text',
+      admin: {
+        readOnly: true,
+        position: 'sidebar',
+        description:
+          'Se guarda sola antes de poner la marca de agua: Google Shopping no acepta fotos con logos.',
+        condition: (data) => Boolean(data?.cleanUrl),
+      },
+    },
+    {
       name: 'watermarked',
       label: 'Con marca de agua',
       type: 'checkbox',

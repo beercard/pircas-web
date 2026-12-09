@@ -1,6 +1,7 @@
 import path from 'node:path'
 import { readFile } from 'node:fs/promises'
 
+import { put } from '@vercel/blob'
 import type { Payload } from 'payload'
 import sharp from 'sharp'
 
@@ -85,6 +86,25 @@ async function originalBytes(media: MediaDoc): Promise<Buffer | null> {
 }
 
 /**
+ * Guarda la foto original (sin logo) aparte, para Google Shopping, que rechaza fotos con logos
+ * superpuestos. Solo con Vercel Blob (producción); devuelve la URL pública o null.
+ */
+export async function saveCleanCopy(
+  media: Pick<MediaDoc, 'id' | 'filename' | 'mimeType'>,
+  data: Buffer,
+): Promise<string | null> {
+  if (!process.env.BLOB_READ_WRITE_TOKEN) return null
+  const name = (media.filename ?? `foto-${media.id}`).replace(/[^\w.-]+/g, '-')
+  const blob = await put(`sin-logo/${media.id}-${name}`, data, {
+    access: 'public',
+    addRandomSuffix: false,
+    allowOverwrite: true,
+    contentType: media.mimeType ?? undefined,
+  })
+  return blob.url
+}
+
+/**
  * Pone la marca de agua a las fotos indicadas que todavía no la tienen (reemplaza el
  * archivo y regenera sus tamaños). Nunca interrumpe el guardado: los errores se registran.
  */
@@ -102,10 +122,15 @@ export async function watermarkMedia(payload: Payload, ids: number[]): Promise<n
       const original = await originalBytes(media)
       if (!original) continue
       const data = await applyWatermark(original)
+      // Antes de reemplazarla, la versión sin logo queda guardada (Google Shopping).
+      const cleanUrl = await saveCleanCopy(media, original).catch((err) => {
+        payload.logger.warn({ err, media: id }, 'no se pudo guardar la foto sin logo')
+        return null
+      })
       await payload.update({
         collection: 'media',
         id,
-        data: { watermarked: true },
+        data: { watermarked: true, ...(cleanUrl ? { cleanUrl } : {}) },
         file: {
           data,
           mimetype: media.mimeType,

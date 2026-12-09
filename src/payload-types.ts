@@ -202,6 +202,10 @@ export interface Product {
    * Elegí o subí varias fotos a la vez (podés arrastrarlas desde tu computadora). Arrastrá para cambiar el orden.
    */
   gallery?: (number | Media)[] | null;
+  /**
+   * Solo si la foto principal tiene el logo de Pircas: Google Shopping rechaza fotos con logos o textos encima. Subí acá la misma foto sin logo (no se le pone marca de agua).
+   */
+  merchantImage?: (number | null) | Media;
   shop?: {
     enabled?: boolean | null;
     /**
@@ -419,6 +423,10 @@ export interface Media {
    * Opcional. El nombre de la columna "Foto" de la planilla (ej: ventana-corrediza-blanca). Con "-2", "-3"… se suma a la galería. También sirve subir el archivo con ese nombre.
    */
   importKey?: string | null;
+  /**
+   * Se guarda sola antes de poner la marca de agua: Google Shopping no acepta fotos con logos.
+   */
+  cleanUrl?: string | null;
   /**
    * Se marca sola: las fotos de productos reciben el logo de Pircas al publicar el producto.
    */
@@ -2405,6 +2413,7 @@ export interface ProductsSelect<T extends boolean = true> {
   description?: T;
   featuredImage?: T;
   gallery?: T;
+  merchantImage?: T;
   shop?:
     | T
     | {
@@ -3369,6 +3378,7 @@ export interface MediaSelect<T extends boolean = true> {
   credit?: T;
   openingRatio?: T;
   importKey?: T;
+  cleanUrl?: T;
   watermarked?: T;
   prefix?: T;
   _objectKey?: T;
@@ -4573,6 +4583,10 @@ export interface Analytics {
    * Ej: 1320462883175772. Vacío = se usa la variable de entorno (si existe).
    */
   metaPixelId?: string | null;
+  /**
+   * Si Google pide verificar el sitio con una etiqueta HTML, pegá acá la etiqueta completa (<meta name="google-site-verification" content="…">) o solo el código.
+   */
+  googleSiteVerification?: string | null;
   updatedAt?: string | null;
   createdAt?: string | null;
 }
@@ -5180,6 +5194,7 @@ export interface AnalyticsSelect<T extends boolean = true> {
   googleAdsId?: T;
   googleAdsLeadLabel?: T;
   metaPixelId?: T;
+  googleSiteVerification?: T;
   updatedAt?: T;
   createdAt?: T;
   globalType?: T;
