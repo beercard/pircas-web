@@ -12,6 +12,7 @@ import { SlugField as SlugField_2b8867833a34864a02ddf429b0728a40 } from '@payloa
 import { BlockLabel as BlockLabel_65d5559e4024d0730eedfbb5dfb037d8 } from '@/components/admin/BlockLabel'
 import { AdvisorBlockNote as AdvisorBlockNote_4c82f216ea95e9c6ab61841ceeedd6a5 } from '@/components/admin/AdvisorBlockNote'
 import { QuoteWizardNote as QuoteWizardNote_ac08ab6ddbbc811820d8499db3c34f2e } from '@/components/admin/QuoteWizardNote'
+import { DriveImport as DriveImport_7c5ab2fbf0d66112b7d7f5e70913021a } from '@/components/admin/drive/DriveImport'
 import { ExportLeadsButton as ExportLeadsButton_dfc015e147ecca7392a50b58d946480c } from '@/components/admin/ExportLeadsButton'
 import { OrderActions as OrderActions_011ea21570beafe78c52b6a0edc8e8cd } from '@/components/admin/orders/OrderActions'
 import { MoneyCell as MoneyCell_5f4598cde5ccff61871e267c42cb1c7e } from '@/components/admin/PriceCell'
@@ -44,6 +45,7 @@ export const importMap = {
   "@/components/admin/BlockLabel#BlockLabel": BlockLabel_65d5559e4024d0730eedfbb5dfb037d8,
   "@/components/admin/AdvisorBlockNote#AdvisorBlockNote": AdvisorBlockNote_4c82f216ea95e9c6ab61841ceeedd6a5,
   "@/components/admin/QuoteWizardNote#QuoteWizardNote": QuoteWizardNote_ac08ab6ddbbc811820d8499db3c34f2e,
+  "@/components/admin/drive/DriveImport#DriveImport": DriveImport_7c5ab2fbf0d66112b7d7f5e70913021a,
   "@/components/admin/ExportLeadsButton#ExportLeadsButton": ExportLeadsButton_dfc015e147ecca7392a50b58d946480c,
   "@/components/admin/orders/OrderActions#OrderActions": OrderActions_011ea21570beafe78c52b6a0edc8e8cd,
   "@/components/admin/PriceCell#MoneyCell": MoneyCell_5f4598cde5ccff61871e267c42cb1c7e,

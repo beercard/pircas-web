@@ -6,6 +6,7 @@ import { revalidate } from '@/hooks/revalidate'
 import { CACHE_TAGS } from '@/lib/cache-tags'
 import { altFromFilename } from '@/lib/media-alt'
 import { loadClientUploadBuffer } from '@/lib/media/client-upload-buffer'
+import { driveImportEndpoint } from '@/lib/media/drive-import'
 
 /** Formato de salida de los tamaños generados: WebP de buena calidad. */
 const webp = { format: 'webp' as const, options: { quality: 80 } }
@@ -16,7 +17,9 @@ export const Media: CollectionConfig = {
   admin: {
     group: 'Contenido',
     defaultColumns: ['filename', 'alt', 'caption', 'updatedAt'],
-    listSearchableFields: ['filename', 'alt', 'caption'],
+    listSearchableFields: ['filename', 'alt', 'caption', 'importKey'],
+    // "Elegir desde Google Drive" (aparece si el proyecto tiene el acceso de Google configurado).
+    components: { beforeListTable: ['@/components/admin/drive/DriveImport#DriveImport'] },
     description:
       'Arrastrá fotos desde tu computadora (podés subir varias a la vez). Se optimizan solas para cada dispositivo.',
   },
@@ -116,6 +119,7 @@ export const Media: CollectionConfig = {
       },
     ],
   },
+  endpoints: [driveImportEndpoint],
   hooks: {
     beforeChange: [
       // Subidas directas desde el navegador: evita que el original quede en 0 bytes.

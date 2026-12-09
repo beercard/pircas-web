@@ -20,6 +20,7 @@ import * as migration_20261207_214851_tienda_por_medida from './20261207_214851_
 import * as migration_20261208_120000_importar_planilla from './20261208_120000_importar_planilla';
 import * as migration_20261208_190000_variantes_disponibilidad from './20261208_190000_variantes_disponibilidad';
 import * as migration_20261209_120000_puertas_por_modelo from './20261209_120000_puertas_por_modelo';
+import * as migration_20261209_180000_descripciones_planilla from './20261209_180000_descripciones_planilla';
 import * as migration_20261208_180000_resumen_sin_texto_propio from './20261208_180000_resumen_sin_texto_propio';
 
 export const migrations = [
@@ -137,5 +138,10 @@ export const migrations = [
     up: migration_20261209_120000_puertas_por_modelo.up,
     down: migration_20261209_120000_puertas_por_modelo.down,
     name: '20261209_120000_puertas_por_modelo',
+  },
+  {
+    up: migration_20261209_180000_descripciones_planilla.up,
+    down: migration_20261209_180000_descripciones_planilla.down,
+    name: '20261209_180000_descripciones_planilla',
   },
 ];

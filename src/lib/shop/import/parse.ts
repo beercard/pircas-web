@@ -270,13 +270,14 @@ export function parseSheet(name: string, values: unknown[][]): ParsedSheet {
   return { name, rows: groupSizes(rows, issues), missingColumns, columns, issues }
 }
 
-const SIZE = /^\s*(\d+(?:,\d+)?)\s*[x×]\s*(\d+(?:,\d+)?)\s*m?\s*$/i
+/** "0,80 x 2,00", "0,8 x 2 m" u "Hoja 0,755 x 2,02" (con una palabra adelante). */
+const SIZE = /^\s*([a-zñáéíóú]+\s+)?(\d+(?:[.,]\d+)?)\s*[x×]\s*(\d+(?:[.,]\d+)?)\s*m?\s*$/i
 const fold = (s: string) =>
   s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/\s+/g, ' ').trim()
 
-/** "0,8 x 2" → "0,80 x 2,00" (mismo formato que los nombres). */
+/** "0,8 x 2" → "0,80 x 2,00" (mismo formato que los nombres; 0,755 queda igual). */
 const twoDecimals = (n: string) => {
-  const [int, dec = ''] = n.split(',')
+  const [int, dec = ''] = n.replace('.', ',').split(',')
   return `${int},${dec.padEnd(2, '0')}`
 }
 
@@ -298,7 +299,7 @@ export function groupSizes(rows: ImportRow[], issues: SheetIssue[] = []): Import
     const size: ImportSize = {
       row: r.row,
       code: r.code,
-      measure: `${twoDecimals(m[1])} x ${twoDecimals(m[2])}`,
+      measure: `${m[1] ? `${m[1].trim()[0].toUpperCase()}${m[1].trim().slice(1).toLowerCase()} ` : ''}${twoDecimals(m[2])} x ${twoDecimals(m[3])}`,
       price: r.price,
       cashPrice: r.cashPrice,
       availability: r.availability,

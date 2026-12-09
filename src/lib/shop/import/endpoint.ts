@@ -137,11 +137,7 @@ export const importProductsEndpoint: Omit<Endpoint, 'root'> = {
         })
       }
       const plan = await previewRows(payload, req, sheet.rows)
-      const missing = await missingFromSheet(
-        payload,
-        req,
-        sheet.rows.flatMap(rowCodes),
-      )
+      const missing = await missingFromSheet(payload, req, sheet.rows.flatMap(rowCodes))
       return Response.json({
         ok: true,
         sheets: summary,

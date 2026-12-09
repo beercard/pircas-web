@@ -392,7 +392,13 @@ describe('planilla de productos: productos afines', () => {
 
 describe('planilla de productos: un producto por modelo, el ancho como variante', () => {
   const H = [...HEADERS, 'Mano de apertura']
-  const door = (code: string, name: string, variant: string | null, avail: string, price: number) => {
+  const door = (
+    code: string,
+    name: string,
+    variant: string | null,
+    avail: string,
+    price: number,
+  ) => {
     const r: unknown[] = new Array(H.length).fill(null)
     r[0] = code
     r[1] = 'Puertas exteriores'
@@ -454,5 +460,67 @@ describe('planilla de productos: un producto por modelo, el ancho como variante'
     expect(p.shop.measure).toBe('1,20 × 2,00 m')
     expect(p.shop.variants).toEqual([])
     expect(p.shop.choices).toEqual([])
+  })
+})
+
+describe('planilla de productos: medidas con texto (9/12/2026)', () => {
+  const H = [...HEADERS, 'Mano de apertura']
+  const row = (
+    code: string,
+    cat: string,
+    name: string,
+    variant: string | null,
+    price: number | null,
+  ) => {
+    const r: unknown[] = new Array(H.length).fill(null)
+    r[0] = code
+    r[1] = cat
+    r[3] = name
+    r[4] = variant
+    r[6] = 'A pedido'
+    r[7] = price
+    return r
+  }
+  const sheet = parseSheet('Productos', [
+    H,
+    row(
+      'PIK-76',
+      'Puertas interiores',
+      'Puerta placa colgante melamina',
+      'Hoja 0,755 x 2,02',
+      259551,
+    ),
+    row(
+      'PIK-86',
+      'Puertas interiores',
+      'Puerta placa colgante melamina',
+      'Hoja 0,855 x 2,02',
+      260713,
+    ),
+    row(
+      'MAM-LIN',
+      'Mamparas',
+      'Mampara lineal a medida',
+      'Ancho de 1,10 a 1,70 x 1,86 de alto',
+      520000,
+    ),
+    row('MAM-BOX', 'Mamparas', 'Mampara en L o box a medida', 'A medida', null),
+  ])
+
+  it('"Hoja 0,755 x 2,02" es una medida del mismo producto', () => {
+    expect(sheet.rows.map((r) => r.code)).toEqual(['PIK-76', 'MAM-LIN', 'MAM-BOX'])
+    const p = buildProduct(sheet.rows[0])
+    expect(p.shop.variants.map((v) => v.measure)).toEqual([
+      'Hoja 0,755 × 2,02 m',
+      'Hoja 0,855 × 2,02 m',
+    ])
+  })
+
+  it('mamparas: el texto de la variante se muestra como medida', () => {
+    const p = buildProduct(sheet.rows[1])
+    expect(p.shop.measure).toBe('Ancho de 1,10 a 1,70 x 1,86 de alto')
+    expect(p.sellable).toBe(true)
+    expect(p.warnings).toEqual([])
+    expect(buildProduct(sheet.rows[2]).shop.measure).toBe('A medida')
   })
 })

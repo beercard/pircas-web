@@ -102,8 +102,16 @@ export function splitParagraphs(text: string | null): string[] {
 export function buildProduct(row: ImportRow): BuiltProduct {
   const warnings: string[] = []
   const sizes = row.sizes ?? []
-  const measure = sizes.length ? null : measureFromName(row.name)
   const variant = norm(row.variant ?? '')
+  // Sin medida en el nombre, un texto de medida en "Variante" se muestra como medida
+  // (ej. mamparas: "Ancho de 1,10 a 1,70 x 1,86 de alto", "A medida").
+  const describesMeasure =
+    !!row.variant &&
+    !/derech|izquierd|dvh|vidrio|\bblanc|\bnegr|a definir/.test(variant) &&
+    (/\d\s*[x×]\s*\d/.test(variant) || /medida|ancho|alto/.test(variant))
+  const measure = sizes.length
+    ? null
+    : (measureFromName(row.name) ?? (describesMeasure ? row.variant!.trim() : null))
   const handing = norm(row.handing ?? '')
   const paragraphs = splitParagraphs(row.description)
 
@@ -147,9 +155,11 @@ export function buildProduct(row: ImportRow): BuiltProduct {
       warnings.push(`${row.code}: tiene varias medidas; el vidrio DVH no se ofrece en este caso.`)
     const priced = sizes.filter((s) => s.price !== null)
     for (const s of sizes)
-      if (s.price === null) warnings.push(`${s.code}: la medida ${s.measure} no tiene precio, no se ofrece.`)
+      if (s.price === null)
+        warnings.push(`${s.code}: la medida ${s.measure} no tiene precio, no se ofrece.`)
     variants = priced.map((s) => ({
-      measure: measureFromName(s.measure) ?? s.measure,
+      // "0,80 x 2,00" → "0,80 × 2,00 m"; "Hoja 0,755 x 2,02" → "Hoja 0,755 × 2,02 m".
+      measure: s.measure.replace(/\s*x\s*/, ' × ') + ' m',
       option: null,
       price: s.price!,
       salePrice: null,

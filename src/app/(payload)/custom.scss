@@ -2541,3 +2541,28 @@ html[data-theme='dark'] .mp-status {
     }
   }
 }
+
+/* "Elegir desde Google Drive" (Fotos y archivos) */
+.drive-import {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1rem;
+  margin-bottom: 1rem;
+
+  .btn {
+    margin: 0;
+  }
+}
+.drive-import__status {
+  margin: 0;
+  color: var(--theme-elevation-700);
+  font-size: 0.875rem;
+}
+.drive-import__errors {
+  flex-basis: 100%;
+  margin: 0;
+  padding-left: 1.25rem;
+  color: var(--theme-error-500);
+  font-size: 0.875rem;
+}
