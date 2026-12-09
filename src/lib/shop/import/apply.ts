@@ -16,6 +16,7 @@ import type { Payload, PayloadRequest, Where } from 'payload'
 
 import type { Media, Product, ProductCategory } from '@/payload-types'
 import { richText } from '@/seed/helpers'
+import { pathFor } from '@/lib/routes'
 import { slugify } from '@/lib/slugify'
 
 import { buildProduct, type BuiltProduct } from './build'
@@ -515,7 +516,18 @@ export async function upsertRows(
             overrideAccess: true,
             context: ctx(),
           })
-      if (superseded.length) await hideProducts(payload, req, superseded.map((p) => p.id))
+      if (superseded.length)
+        await hideProducts(
+          payload,
+          req,
+          superseded.map((p) => p.id),
+        )
+      // Las direcciones viejas (una por ancho, o la del nombre anterior) llevan al producto.
+      const oldSlugs = [
+        ...superseded.map((p) => p.slug),
+        ...(renamed && current?.slug && current.slug !== doc.slug ? [current.slug] : []),
+      ].filter((x): x is string => Boolean(x) && x !== doc.slug)
+      for (const old of oldSlugs) await redirectTo(payload, req, old, doc.id)
       results.push({
         code: row.code,
         name: row.name,
@@ -536,6 +548,53 @@ export async function upsertRows(
     }
   }
   return results
+}
+
+/** Redirección permanente de /productos/<slug viejo> al producto (la crea o la corrige). */
+async function redirectTo(
+  payload: Payload,
+  req: PayloadRequest,
+  oldSlug: string,
+  productId: number,
+): Promise<void> {
+  const from = pathFor('products', oldSlug)
+  try {
+    const { docs } = await payload.find({
+      collection: 'redirects',
+      where: { from: { equals: from } },
+      limit: 1,
+      depth: 0,
+      req,
+      overrideAccess: true,
+    })
+    const data = {
+      from,
+      to: {
+        type: 'reference' as const,
+        reference: { relationTo: 'products' as const, value: productId },
+      },
+      type: '301' as const,
+    }
+    if (docs[0])
+      await payload.update({
+        collection: 'redirects',
+        id: docs[0].id,
+        data,
+        req,
+        overrideAccess: true,
+        context: ctx(),
+      })
+    else
+      await payload.create({
+        collection: 'redirects',
+        data,
+        req,
+        overrideAccess: true,
+        context: ctx(),
+      })
+  } catch (err) {
+    payload.logger.warn({ err, from }, 'import: no se pudo crear la redirección')
+  }
 }
 
 /** Slug libre (si otro producto ya lo usa, se le agrega -2, -3…). */
