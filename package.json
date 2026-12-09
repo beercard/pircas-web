@@ -23,7 +23,8 @@
     "test": "pnpm run test:unit && pnpm run test:e2e",
     "test:unit": "cross-env NODE_OPTIONS=--no-deprecation vitest run",
     "test:e2e": "playwright test",
-    "build:vercel": "cross-env NODE_OPTIONS=--no-deprecation payload migrate && pnpm run build"
+    "build:vercel": "cross-env NODE_OPTIONS=--no-deprecation payload migrate && pnpm run build",
+    "build:hostinger": "cross-env NODE_OPTIONS=--no-deprecation payload migrate && cross-env NODE_OPTIONS=\"--no-deprecation --max-old-space-size=3072\" next build"
   },
   "dependencies": {
     "@hookform/resolvers": "^5.9.1",

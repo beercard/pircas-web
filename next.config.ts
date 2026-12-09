@@ -17,7 +17,9 @@ const securityHeaders = [
 ]
 
 const nextConfig: NextConfig = {
-  output: 'standalone',
+  // Docker usa el servidor mínimo (.next/standalone). Vercel y Hostinger (Aplicación Node.js)
+  // arrancan con `next start`, que no funciona con esa salida.
+  ...(process.env.NEXT_OUTPUT === 'standalone' ? { output: 'standalone' as const } : {}),
   poweredByHeader: false,
   images: {
     formats: ['image/avif', 'image/webp'],
