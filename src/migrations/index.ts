@@ -23,6 +23,7 @@ import * as migration_20261208_190000_variantes_disponibilidad from './20261208_
 import * as migration_20261209_120000_puertas_por_modelo from './20261209_120000_puertas_por_modelo';
 import * as migration_20261209_180000_descripciones_planilla from './20261209_180000_descripciones_planilla';
 import * as migration_20261209_225643_google_merchant from './20261209_225643_google_merchant';
+import * as migration_20261209_232033_actualizacion_payload_3_94 from './20261209_232033_actualizacion_payload_3_94';
 
 export const migrations = [
   {
@@ -148,6 +149,11 @@ export const migrations = [
   {
     up: migration_20261209_225643_google_merchant.up,
     down: migration_20261209_225643_google_merchant.down,
-    name: '20261209_225643_google_merchant'
+    name: '20261209_225643_google_merchant',
+  },
+  {
+    up: migration_20261209_232033_actualizacion_payload_3_94.up,
+    down: migration_20261209_232033_actualizacion_payload_3_94.down,
+    name: '20261209_232033_actualizacion_payload_3_94'
   },
 ];

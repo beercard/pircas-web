@@ -18,9 +18,12 @@ const securityHeaders = [
 ]
 
 const nextConfig: NextConfig = {
-  // Docker usa el servidor mínimo (.next/standalone). Vercel y Hostinger (Aplicación Node.js)
-  // arrancan con `next start`, que no funciona con esa salida.
+  // Servidor mínimo (.next/standalone): Docker y Hostinger (scripts/zip-hostinger.sh).
+  // Vercel y `next start` usan la salida normal.
   ...(process.env.NEXT_OUTPUT === 'standalone' ? { output: 'standalone' as const } : {}),
+  // Excel del importador: se carga tal cual en el servidor. Su lector de zip menciona un SDK de
+  // Amazon opcional (no se usa) que rompe la compilación si se empaqueta.
+  serverExternalPackages: ['exceljs'],
   poweredByHeader: false,
   images: {
     formats: ['image/avif', 'image/webp'],
