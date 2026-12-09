@@ -33,4 +33,10 @@ if (process.env.MIGRATE_ON_BUILD === 'true') {
   console.log('> Aplicando cambios pendientes de la base (payload migrate)…')
   run('payload', ['migrate'])
 }
-run('next', ['build'], '--max-old-space-size=3072')
+// Zip ya compilado (.next/PREBUILT): en hostings con poca CPU (Hostinger compartido) la
+// compilación puede tardar demasiado o colgarse; ahí solo se aplican las migraciones.
+if (fs.existsSync('.next/PREBUILT') && fs.existsSync('.next/BUILD_ID')) {
+  console.log('> La compilación ya viene hecha (.next/PREBUILT): no se vuelve a compilar.')
+} else {
+  run('next', ['build'], '--max-old-space-size=3072')
+}
