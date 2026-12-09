@@ -3,5 +3,8 @@
   "framework": "nextjs",
   "installCommand": "pnpm install --frozen-lockfile",
   "buildCommand": "pnpm run build:vercel",
-  "regions": ["gru1"]
+  "regions": [
+    "gru1"
+  ],
+  "ignoreCommand": "exit 0"
 }

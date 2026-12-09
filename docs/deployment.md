@@ -55,7 +55,9 @@ docker compose logs -f app
 | Consola SQL | `docker compose exec postgres psql -U pircas pircas` |
 | Estado de migraciones | `docker compose --profile tools run --rm tools pnpm migrate:status` |
 
-## Opción B — Vercel (en uso: https://pircas-web.vercel.app)
+## Opción B — Vercel (pausado desde el 9/12/2026: el sitio está en Hostinger)
+
+El proyecto `pircas-web` está **pausado** y `vercel.json` tiene `"ignoreCommand": "exit 0"` (no compila ni aplica migraciones). La base Neon y el Blob `pircas-media` siguen en uso desde Hostinger: **no borrar el proyecto ni las integraciones** de Neon/Blob. Para reactivarlo: quitar `ignoreCommand` y "Resume" en Vercel.
 
 Proyecto `pircas-web` conectado a GitHub (`main` → producción; cada push despliega).
 
