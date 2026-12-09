@@ -76,3 +76,4 @@ node_modules/
 
 # Variables de producción para subir por .zip (ver src/lib/env-file.ts)
 variables.env
+pircas-web-hostinger.zip
