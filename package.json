@@ -7,7 +7,7 @@
   "type": "module",
   "scripts": {
     "dev": "cross-env NODE_OPTIONS=--no-deprecation next dev",
-    "build": "cross-env NODE_OPTIONS=--no-deprecation next build",
+    "build": "node scripts/build.mjs",
     "start": "cross-env NODE_OPTIONS=--no-deprecation next start",
     "lint": "cross-env NODE_OPTIONS=--no-deprecation eslint .",
     "format": "prettier --write .",
@@ -24,7 +24,7 @@
     "test:unit": "cross-env NODE_OPTIONS=--no-deprecation vitest run",
     "test:e2e": "playwright test",
     "build:vercel": "cross-env NODE_OPTIONS=--no-deprecation payload migrate && pnpm run build",
-    "build:hostinger": "cross-env NODE_OPTIONS=--no-deprecation payload migrate && cross-env NODE_OPTIONS=\"--no-deprecation --max-old-space-size=3072\" next build"
+    "build:hostinger": "cross-env MIGRATE_ON_BUILD=true node scripts/build.mjs"
   },
   "dependencies": {
     "@hookform/resolvers": "^5.9.1",

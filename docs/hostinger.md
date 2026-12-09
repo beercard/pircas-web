@@ -28,7 +28,7 @@ Origen del código (elegir uno):
 | Directorio raíz | `/` |
 | Gestor de paquetes | **pnpm** (el proyecto trae `pnpm-lock.yaml`) |
 | Comando de instalación | `pnpm install --frozen-lockfile` |
-| Comando de compilación | `pnpm run build:hostinger` |
+| Comando de compilación | `pnpm run build` (o `pnpm run build:hostinger`) — con `MIGRATE_ON_BUILD=true` en las variables aplica los cambios de la base antes de compilar |
 | Comando de inicio | `pnpm start` |
 | Directorio de salida | `.next` |
 
