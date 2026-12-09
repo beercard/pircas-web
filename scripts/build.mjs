@@ -37,6 +37,31 @@ if (process.env.MIGRATE_ON_BUILD === 'true') {
 // compilación puede tardar demasiado o colgarse; ahí solo se aplican las migraciones.
 if (fs.existsSync('.next/PREBUILT') && fs.existsSync('.next/BUILD_ID')) {
   console.log('> La compilación ya viene hecha (.next/PREBUILT): no se vuelve a compilar.')
+  relinkExternals()
 } else {
   run('next', ['build'], '--max-old-space-size=3072')
+}
+
+/**
+ * La compilación enlaza algunos paquetes (sharp, pg, pino…) en .next/node_modules con accesos
+ * directos a node_modules/.pnpm. Un .zip no los conserva: se guardan en
+ * .next/prebuilt-links.json y se recrean acá, después de instalar las dependencias.
+ */
+function relinkExternals() {
+  let links
+  try {
+    links = JSON.parse(fs.readFileSync('.next/prebuilt-links.json', 'utf8'))
+  } catch {
+    return
+  }
+  fs.rmSync('.next/node_modules', { recursive: true, force: true })
+  fs.mkdirSync('.next/node_modules', { recursive: true })
+  for (const [name, target] of Object.entries(links)) {
+    const link = `.next/node_modules/${name}`
+    if (!fs.existsSync(new URL(`../.next/node_modules/${target}`, import.meta.url))) {
+      console.warn(`> Aviso: no se encontró ${target} para ${name}`)
+    }
+    fs.symlinkSync(target, link)
+  }
+  console.log(`> ${Object.keys(links).length} paquetes enlazados en .next/node_modules.`)
 }
