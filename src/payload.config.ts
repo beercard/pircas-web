@@ -50,6 +50,8 @@ const siteUrl = getSiteUrl()
 // En Vercel cada deploy además responde en su propia URL (*.vercel.app): el panel debe funcionar ahí también.
 const allowedOrigins = [
   siteUrl,
+  // Por si se entra con www antes de la redirección (o al revés).
+  siteUrl.includes('://www.') ? siteUrl.replace('://www.', '://') : siteUrl.replace('://', '://www.'),
   ...[process.env.VERCEL_URL, process.env.VERCEL_BRANCH_URL]
     .filter(Boolean)
     .map((host) => `https://${host}`),

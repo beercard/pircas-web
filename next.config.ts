@@ -41,6 +41,14 @@ const nextConfig: NextConfig = {
   async redirects() {
     // Temporales: las rutas cortas pueden cambiar y los navegadores no deben memorizarlas.
     return [
+      // www.pircas.com.ar → pircas.com.ar (todo, panel incluido): con dos dominios el panel
+      // iniciaba sesión en www pero consultaba al dominio sin www y volvía al login.
+      {
+        source: '/:path*',
+        has: [{ type: 'host', value: 'www\\.(?<domain>.+)' }],
+        destination: 'https://:domain/:path*',
+        permanent: true,
+      },
       { source: '/carrito', destination: '/mi-carrito', permanent: false },
       { source: '/checkout', destination: '/finalizar-compra', permanent: false },
       { source: '/presupuesto', destination: '/mi-carrito', permanent: false },
