@@ -26,6 +26,7 @@ export function SortSelect({
         value={value}
         onChange={(e) => {
           const next = new URLSearchParams(params)
+          next.delete('pagina') // otro orden: desde la primera página
           if (e.target.value === options[0].value) next.delete('orden')
           else next.set('orden', e.target.value)
           const qs = next.toString()

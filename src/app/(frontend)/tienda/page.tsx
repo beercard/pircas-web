@@ -5,6 +5,7 @@ import { redirect } from 'next/navigation'
 
 import { TrackedAnchor } from '@/components/analytics/TrackedAnchor'
 import { FilterDrawer, SortSelect, TrackList } from '@/components/shop/ShopControls'
+import { Pagination } from '@/components/shop/Pagination'
 import { ShopProductCard } from '@/components/shop/ShopProductCard'
 import { Breadcrumbs } from '@/components/ui/Breadcrumbs'
 import { buttonVariants } from '@/components/ui/button-variants'
@@ -27,6 +28,7 @@ type Search = {
   max?: string
   orden?: string
   q?: string
+  pagina?: string
 }
 type Props = { searchParams: Promise<Search> }
 
@@ -37,6 +39,9 @@ const SORTS = [
   { value: 'oferta', label: 'Mayor descuento' },
   { value: 'nombre', label: 'Nombre A-Z' },
 ] as const
+
+/** Productos por página: se acomodan parejo en 2, 3 y 4 columnas. */
+const PAGE_SIZE = 24
 
 const one = (v: unknown) => (typeof v === 'string' ? v : undefined)
 const num = (v: unknown) => {
@@ -57,11 +62,17 @@ export async function generateMetadata({ searchParams }: Props): Promise<Metadat
     : null
   // Solo la tienda y sus categorías se indexan; búsqueda, filtros y orden son variantes.
   const filtered = Object.entries(sp).some(
-    ([k, v]) => v && k !== 'categoria' && !(k === 'orden' && v === 'destacados'),
+    ([k, v]) => v && k !== 'categoria' && k !== 'pagina' && !(k === 'orden' && v === 'destacados'),
   )
+  // Cada página del listado es su propia dirección canónica (?pagina=2…).
+  const page = num(sp.pagina)
+  const canonical = new URLSearchParams({
+    ...(category ? { categoria: category.slug } : {}),
+    ...(page && page > 1 ? { pagina: String(page) } : {}),
+  }).toString()
   return buildMetadata({
     path: ROUTES.shop,
-    canonicalPath: category ? `${ROUTES.shop}?categoria=${category.slug}` : ROUTES.shop,
+    canonicalPath: canonical ? `${ROUTES.shop}?${canonical}` : ROUTES.shop,
     noIndex: filtered,
     title: categoryName
       ? `${categoryName}: precios y compra online`
@@ -141,8 +152,10 @@ export default async function ShopPage({ searchParams }: Props) {
     return all.filter((p) => p.categoryId !== null && ids.includes(p.categoryId)).length
   }
 
+  // Cambiar un filtro, la categoría o el orden vuelve a la página 1.
   const hrefWith = (patch: Partial<Search>) => {
-    const next: Search = { ...sp, ...patch }
+    const next: Search = { ...sp, pagina: undefined, ...patch }
+    if (next.pagina === '1') next.pagina = undefined
     const qs = new URLSearchParams(
       Object.entries(next).filter(([, v]) => v) as [string, string][],
     ).toString()
@@ -165,6 +178,15 @@ export default async function ShopPage({ searchParams }: Props) {
         ]
       : []),
   ]
+
+  const totalPages = Math.max(1, Math.ceil(products.length / PAGE_SIZE))
+  // Página que ya no existe (menos productos que antes): a la última.
+  if ((num(sp.pagina) ?? 1) > totalPages)
+    redirect(hrefWith({ pagina: totalPages > 1 ? String(totalPages) : undefined }))
+  const page = num(sp.pagina) ?? 1
+  const pageProducts = products.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE)
+  // Al cambiar de página se vuelve al principio del listado.
+  const pageHref = (n: number) => `${hrefWith({ pagina: n > 1 ? String(n) : undefined })}#listado`
 
   const title = search
     ? `Resultados para “${search}”`
@@ -284,7 +306,7 @@ export default async function ShopPage({ searchParams }: Props) {
     <section className="bg-paper pt-4 pb-section-sm lg:pt-8">
       <TrackList
         name={title}
-        items={products.slice(0, 24).map((p) => ({
+        items={pageProducts.map((p) => ({
           item_id: String(p.id),
           item_name: p.name,
           item_category: p.category ?? undefined,
@@ -312,6 +334,8 @@ export default async function ShopPage({ searchParams }: Props) {
           </h1>
           <p className="text-sm font-normal text-muted" aria-live="polite">
             {products.length} {products.length === 1 ? 'producto' : 'productos'}
+            {totalPages > 1 &&
+              ` · ${(page - 1) * PAGE_SIZE + 1}–${(page - 1) * PAGE_SIZE + pageProducts.length}`}
           </p>
         </div>
 
@@ -348,7 +372,10 @@ export default async function ShopPage({ searchParams }: Props) {
             {filters}
           </aside>
 
-          <div className="flex min-w-0 flex-col gap-3 sm:gap-4">
+          <div
+            id="listado"
+            className="flex min-w-0 scroll-mt-[calc(var(--spacing-header)+1rem)] flex-col gap-3 sm:gap-4"
+          >
             <div className="flex items-center gap-2 lg:justify-end">
               <FilterDrawer active={applied.length} total={products.length}>
                 {filters}
@@ -381,12 +408,15 @@ export default async function ShopPage({ searchParams }: Props) {
 
             {products.length ? (
               <ul className="-mx-2 grid grid-cols-2 gap-2 sm:mx-0 sm:gap-3 md:grid-cols-3 2xl:grid-cols-4">
-                {products.map((product, i) => (
+                {pageProducts.map((product, i) => (
                   <li key={product.id}>
                     <ShopProductCard product={product} priority={i < 4} />
                   </li>
                 ))}
               </ul>
+            ) : null}
+            {products.length ? (
+              <Pagination page={page} totalPages={totalPages} href={pageHref} />
             ) : (
               <div className="flex flex-col items-start gap-4 border border-line bg-white p-6 sm:p-8">
                 <p className="text-base font-normal text-muted">
