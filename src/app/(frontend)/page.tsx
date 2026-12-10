@@ -1,7 +1,10 @@
 import type { Metadata } from 'next'
 
 import { RenderBlocks, type LayoutBlock } from '@/blocks/RenderBlocks'
-import { getHomepage, getSeoDefaults } from '@/lib/data/globals'
+import { JsonLd } from '@/components/seo/JsonLd'
+import { listCategories } from '@/lib/agents/catalog'
+import { getHomepage, getSeoDefaults, getSiteSettings } from '@/lib/data/globals'
+import { catalogJsonLd, serviceJsonLd } from '@/lib/seo/jsonld'
 import { buildMetadata } from '@/lib/seo/metadata'
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -11,6 +14,20 @@ export async function generateMetadata(): Promise<Metadata> {
 
 /** Home: secciones 100 % editables en Contenido → Home. */
 export default async function HomePage() {
-  const home = await getHomepage()
-  return <RenderBlocks blocks={home.sections as LayoutBlock[]} />
+  const [home, categories, settings] = await Promise.all([
+    getHomepage(),
+    listCategories().catch(() => []),
+    getSiteSettings(),
+  ])
+  return (
+    <>
+      <RenderBlocks blocks={home.sections as LayoutBlock[]} />
+      <JsonLd
+        data={[
+          ...(categories.length ? [catalogJsonLd(categories.filter((c) => !c.parent))] : []),
+          serviceJsonLd(settings.coverageArea),
+        ]}
+      />
+    </>
+  )
 }

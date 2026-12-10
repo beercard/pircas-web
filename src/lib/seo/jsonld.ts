@@ -24,9 +24,13 @@ export function organizationJsonLd(settings: SiteSetting, seo: SeoDefault): Json
   const sameAs = [settings.instagram, settings.facebook, settings.youtube, settings.tiktok].filter(
     Boolean,
   )
+  // Tipo específico + LocalBusiness explícito (los lectores simples buscan Organization o
+  // LocalBusiness; HomeAndConstructionBusiness ya es un LocalBusiness para schema.org).
+  const type = seo.organizationType || 'HomeAndConstructionBusiness'
+  const phone = settings.whatsapp?.number ? `+${settings.whatsapp.number}` : settings.phone
   return compact({
     '@context': 'https://schema.org',
-    '@type': seo.organizationType || 'HomeAndConstructionBusiness',
+    '@type': [...new Set([type, 'LocalBusiness'])],
     '@id': `${siteUrl}/#organization`,
     name: settings.brandName,
     legalName: settings.legalName,
@@ -34,8 +38,24 @@ export function organizationJsonLd(settings: SiteSetting, seo: SeoDefault): Json
     logo: img(settings.logo) ?? absoluteUrl('/brand/logo-pircas.png'),
     image: img(seo.defaultImage) ?? absoluteUrl('/brand/logo-pircas.png'),
     description: seo.defaultDescription,
-    telephone: settings.whatsapp?.number ? `+${settings.whatsapp.number}` : settings.phone,
+    telephone: phone,
     email: settings.email,
+    priceRange: '$$',
+    currenciesAccepted: 'ARS',
+    paymentAccepted: 'Efectivo, tarjeta de crédito y débito, transferencia, Mercado Pago',
+    contactPoint: phone
+      ? {
+          '@type': 'ContactPoint',
+          telephone: phone,
+          email: settings.email || undefined,
+          contactType: 'customer service',
+          areaServed: 'AR',
+          availableLanguage: 'es',
+        }
+      : undefined,
+    openingHours: settings.workingHours?.length
+      ? settings.workingHours.map((h) => `${h.days} ${h.hours}`)
+      : undefined,
     address: a?.street
       ? compact({
           '@type': 'PostalAddress',
@@ -153,4 +173,41 @@ export function faqJsonLd(items: { question: string; answer: string }[]): Json {
       acceptedAnswer: { '@type': 'Answer', text: q.answer },
     })),
   }
+}
+
+/** Catálogo de la tienda (categorías) como OfferCatalog / ItemList para la home. */
+export function catalogJsonLd(categories: { name: string; url: string }[]): Json {
+  const siteUrl = getSiteUrl()
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'OfferCatalog',
+    '@id': `${siteUrl}/#catalogo`,
+    name: 'Tienda de aberturas de aluminio',
+    url: absoluteUrl('/tienda'),
+    seller: { '@id': `${siteUrl}/#organization` },
+    numberOfItems: categories.length,
+    itemListElement: categories.map((c, i) => ({
+      '@type': 'ListItem',
+      position: i + 1,
+      name: c.name,
+      url: c.url,
+    })),
+  }
+}
+
+/** Servicio principal (medición, fabricación e instalación a medida). */
+export function serviceJsonLd(area?: string | null): Json {
+  const siteUrl = getSiteUrl()
+  return compact({
+    '@context': 'https://schema.org',
+    '@type': 'Service',
+    '@id': `${siteUrl}/#servicio`,
+    name: 'Fabricación e instalación de aberturas de aluminio a medida',
+    serviceType: 'Aberturas de aluminio a medida',
+    description:
+      'Medimos en obra, fabricamos en nuestro taller y colocamos ventanas, puertas, portones y mamparas de aluminio.',
+    provider: { '@id': `${siteUrl}/#organization` },
+    areaServed: area || 'Santa Fe, Argentina',
+    url: absoluteUrl('/cotizador'),
+  })
 }

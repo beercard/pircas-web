@@ -8,6 +8,7 @@ import { AnalyticsScripts } from '@/components/analytics/AnalyticsScripts'
 import { DraftModeBanner } from '@/components/layout/DraftModeBanner'
 import { SiteFooter } from '@/components/layout/SiteFooter'
 import { SiteHeader } from '@/components/layout/SiteHeader'
+import { WebMcpTools } from '@/components/agents/WebMcpTools'
 import { JsonLd } from '@/components/seo/JsonLd'
 import { ShopLabelsProvider } from '@/components/shop/ShopLabels'
 import { isDraftMode } from '@/lib/data/client'
@@ -100,6 +101,7 @@ export default async function FrontendLayout({ children }: { children: ReactNode
         <SiteFooter />
         <JsonLd data={[organizationJsonLd(settings, seo), websiteJsonLd(seo)]} />
         <AnalyticsScripts />
+        <WebMcpTools />
       </body>
     </html>
   )

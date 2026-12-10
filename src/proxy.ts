@@ -54,7 +54,29 @@ async function loadRedirects(req: NextRequest): Promise<Map<string, RedirectTarg
   return inflight
 }
 
+/** Páginas con versión Markdown para agentes (src/app/markdown). */
+const MARKDOWN_PAGES = /^\/(?:tienda|productos(?:\/[a-z0-9-]+)?)?$/
+
+/** El agente pide Markdown antes que HTML (Accept: text/markdown). */
+function wantsMarkdown(accept: string | null): boolean {
+  if (!accept || !/text\/markdown/i.test(accept)) return false
+  const q = (type: RegExp) => {
+    const part = accept.split(',').find((p) => type.test(p))
+    if (!part) return -1
+    const m = part.match(/;\s*q=([\d.]+)/)
+    return m ? Number(m[1]) : 1
+  }
+  return q(/text\/markdown/i) >= q(/text\/html/i)
+}
+
 export async function proxy(req: NextRequest) {
+  const { pathname: path } = req.nextUrl
+  if (MARKDOWN_PAGES.test(path) && wantsMarkdown(req.headers.get('accept'))) {
+    const url = req.nextUrl.clone()
+    url.pathname = `/markdown${path === '/' ? '' : path}`
+    return NextResponse.rewrite(url)
+  }
+
   const map = await loadRedirects(req)
   if (!map.size) return NextResponse.next()
 

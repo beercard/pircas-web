@@ -24,6 +24,9 @@ export type QueryContext = { payload: Payload; draft: boolean }
  * - En modo borrador no se cachea (el editor ve los cambios al instante).
  * - Los hooks `afterChange` del CMS invalidan las etiquetas → el sitio se actualiza sin redeploy.
  */
+/** Vencimiento máximo del caché de datos fuera de Vercel (segundos). */
+const CACHE_FALLBACK_SECONDS = Number(process.env.CACHE_REVALIDATE_SECONDS) || 60
+
 export async function cachedQuery<T>(
   key: string[],
   tags: string[],
@@ -40,6 +43,9 @@ export async function cachedQuery<T>(
     [version, ...key],
     {
       tags: [...tags, CACHE_TAGS.all],
+      // Fuera de Vercel (Hostinger) el servidor puede correr en varios procesos y el aviso de
+      // "cambió algo" del panel llega a uno solo: los demás se ponen al día en 1 minuto.
+      revalidate: process.env.VERCEL ? false : CACHE_FALLBACK_SECONDS,
     },
   )()
 }

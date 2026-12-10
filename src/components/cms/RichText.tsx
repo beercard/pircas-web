@@ -1,4 +1,4 @@
-import type { SerializedLinkNode } from '@payloadcms/richtext-lexical'
+import type { SerializedHeadingNode, SerializedLinkNode } from '@payloadcms/richtext-lexical'
 import type { SerializedEditorState } from '@payloadcms/richtext-lexical/lexical'
 import {
   LinkJSXConverter,
@@ -8,6 +8,7 @@ import {
 
 import { cn } from '@/lib/cn'
 import { pathFor, type RoutableCollection } from '@/lib/routes'
+import { slugify } from '@/lib/slugify'
 
 const internalDocToHref = ({ linkNode }: { linkNode: SerializedLinkNode }) => {
   const doc = linkNode.fields.doc
@@ -17,9 +18,19 @@ const internalDocToHref = ({ linkNode }: { linkNode: SerializedLinkNode }) => {
   return slug ? pathFor(relationTo as RoutableCollection, slug) : '#'
 }
 
+/** Texto plano de un nodo (para el ancla de cada subtítulo: #boton-de-arrepentimiento). */
+const nodeText = (node: unknown): string => {
+  const n = node as { text?: string; children?: unknown[] }
+  return typeof n.text === 'string' ? n.text : (n.children ?? []).map(nodeText).join('')
+}
+
 const converters: JSXConvertersFunction = ({ defaultConverters }) => ({
   ...defaultConverters,
   ...LinkJSXConverter({ internalDocToHref }),
+  heading: ({ node, nodesToJSX }) => {
+    const { tag: Tag, children } = node as SerializedHeadingNode
+    return <Tag id={slugify(nodeText(node)) || undefined}>{nodesToJSX({ nodes: children })}</Tag>
+  },
 })
 
 type Props = {

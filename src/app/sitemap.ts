@@ -84,7 +84,7 @@ const buildSitemap = unstable_cache(
     return entries
   },
   ['sitemap'],
-  { tags: [CACHE_TAGS.sitemap, CACHE_TAGS.all] },
+  { tags: [CACHE_TAGS.sitemap, CACHE_TAGS.all], revalidate: process.env.VERCEL ? false : 600 },
 )
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
