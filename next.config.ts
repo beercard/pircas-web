@@ -25,10 +25,14 @@ const nextConfig: NextConfig = {
   // Amazon opcional (no se usa) que rompe la compilación si se empaqueta.
   serverExternalPackages: ['exceljs'],
   poweredByHeader: false,
+  // Título, descripción y canonical siempre en el <head> (sin "streaming metadata"): por defecto
+  // Next solo se los da así a buscadores conocidos, y los agentes de IA genéricos no los veían.
+  htmlLimitedBots: /.*/,
   images: {
     formats: ['image/avif', 'image/webp'],
-    deviceSizes: [375, 414, 640, 768, 1024, 1280, 1440, 1920],
-    imageSizes: [64, 128, 256, 384],
+    // Menos tamaños por foto: listas srcset más cortas (HTML más liviano para agentes).
+    deviceSizes: [480, 828, 1200, 1920],
+    imageSizes: [128, 256],
     localPatterns: [{ pathname: '/api/media/file/**' }, { pathname: '/brand/**' }],
     // Medios en Vercel Blob (producción en Vercel).
     remotePatterns: [{ protocol: 'https', hostname: '*.public.blob.vercel-storage.com' }],
@@ -47,6 +51,17 @@ const nextConfig: NextConfig = {
   async headers() {
     return [
       { source: '/:path*', headers: securityHeaders },
+      {
+        // RFC 8288: recursos para agentes (resumen, Markdown y servidor MCP).
+        source: '/',
+        headers: [
+          {
+            key: 'Link',
+            value:
+              '</llms.txt>; rel="describedby"; type="text/plain", </>; rel="alternate"; type="text/markdown", </.well-known/mcp/server-card.json>; rel="service-desc"; type="application/json", </sitemap.xml>; rel="sitemap"; type="application/xml"',
+          },
+        ],
+      },
       {
         // El panel nunca se indexa ni se cachea en proxies/navegadores compartidos.
         source: '/admin/:path*',

@@ -86,6 +86,11 @@ export default async function FrontendLayout({ children }: { children: ReactNode
 
   return (
     <html lang="es-AR" className={montserrat.variable}>
+      {/* Datos de la empresa al principio del documento: agentes y lectores que cortan por
+          tamaño los encuentran sin recorrer toda la página. */}
+      <head>
+        <JsonLd data={[organizationJsonLd(settings, seo), websiteJsonLd(seo)]} />
+      </head>
       <body>
         <a
           href="#contenido"
@@ -99,7 +104,6 @@ export default async function FrontendLayout({ children }: { children: ReactNode
           <ShopLabelsProvider labels={labels}>{children}</ShopLabelsProvider>
         </main>
         <SiteFooter />
-        <JsonLd data={[organizationJsonLd(settings, seo), websiteJsonLd(seo)]} />
         <AnalyticsScripts />
         <WebMcpTools />
       </body>
