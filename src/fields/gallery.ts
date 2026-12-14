@@ -1,5 +1,8 @@
 import type { ArrayField, UploadField, Where } from 'payload'
 
+/** Botón "Elegir desde Google Drive" debajo de cada campo de foto. */
+const DRIVE_FIELD = '@/components/admin/drive/DriveField#DriveField'
+
 /** Solo imágenes en los campos de foto (Medios también guarda PDFs). */
 export const imagesOnly: Where = { mimeType: { contains: 'image' } }
 
@@ -17,8 +20,9 @@ export const galleryField = (overrides: Partial<UploadField> = {}): UploadField 
     filterOptions: imagesOnly,
     admin: {
       description:
-        'Elegí o subí varias fotos a la vez (podés arrastrarlas desde tu computadora). Arrastrá para cambiar el orden.',
+        'Elegí o subí varias fotos a la vez (podés arrastrarlas desde tu computadora o traerlas de Google Drive). Arrastrá para cambiar el orden.',
       isSortable: true,
+      components: { afterInput: [DRIVE_FIELD] },
     },
     ...overrides,
   }) as UploadField
@@ -46,9 +50,10 @@ export const imageField = ({
   filterOptions: imagesOnly,
   admin: {
     description: hint,
-    ...(listThumbnail
-      ? { components: { Cell: '@/components/admin/ThumbnailCell#ThumbnailCell' } }
-      : {}),
+    components: {
+      afterInput: [DRIVE_FIELD],
+      ...(listThumbnail ? { Cell: '@/components/admin/ThumbnailCell#ThumbnailCell' } : {}),
+    },
   },
 })
 

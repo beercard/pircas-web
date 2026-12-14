@@ -109,14 +109,29 @@ type Status =
   | { kind: 'done'; ok: number; errors: string[] }
   | { kind: 'error'; message: string }
 
-/** Botón "Elegir desde Google Drive": abre el selector de Google y sube las fotos elegidas. */
-export function DriveImportButton({ config }: { config: DrivePickerConfig }) {
+/**
+ * Botón "Elegir desde Google Drive": abre el selector de Google y sube las fotos elegidas a
+ * Fotos y archivos. Con `onUploaded` (campos de foto de un producto, obra, etc.) entrega los ids
+ * de las fotos subidas para cargarlas en el campo; sin él, refresca la lista de Fotos y archivos.
+ */
+export function DriveImportButton({
+  config,
+  multiple = true,
+  onUploaded,
+  disabled,
+}: {
+  config: DrivePickerConfig
+  multiple?: boolean
+  onUploaded?: (ids: (string | number)[]) => void
+  disabled?: boolean
+}) {
   const router = useRouter()
   const [status, setStatus] = useState<Status>({ kind: 'idle' })
   const busy = status.kind === 'working'
 
   const upload = async (docs: PickedDoc[], token: string) => {
     const errors: string[] = []
+    const ids: (string | number)[] = []
     let ok = 0
     for (const [i, d] of docs.entries()) {
       setStatus({ kind: 'working', done: i, total: docs.length, current: d.name })
@@ -127,8 +142,11 @@ export function DriveImportButton({ config }: { config: DrivePickerConfig }) {
           headers: { 'content-type': 'application/json' },
           body: JSON.stringify({ fileId: d.id, accessToken: token }),
         })
-        if (res.ok) ok++
-        else {
+        if (res.ok) {
+          ok++
+          const j = (await res.json().catch(() => null)) as { id?: string | number } | null
+          if (j?.id != null) ids.push(j.id)
+        } else {
           const j = (await res.json().catch(() => null)) as {
             errors?: { message?: string }[]
           } | null
@@ -139,7 +157,9 @@ export function DriveImportButton({ config }: { config: DrivePickerConfig }) {
       }
     }
     setStatus({ kind: 'done', ok, errors })
-    router.refresh()
+    if (onUploaded) {
+      if (ids.length) onUploaded(ids)
+    } else router.refresh()
   }
 
   const open = async () => {
@@ -152,17 +172,17 @@ export function DriveImportButton({ config }: { config: DrivePickerConfig }) {
       view.setIncludeFolders(true)
       view.setSelectFolderEnabled(false)
       view.setMimeTypes(IMAGE_TYPES)
-      new g.PickerBuilder()
-        .addView(view)
-        .enableFeature(g.Feature.MULTISELECT_ENABLED)
-        .enableFeature(g.Feature.SUPPORT_DRIVES)
+      const builder = new g.PickerBuilder().addView(view).enableFeature(g.Feature.SUPPORT_DRIVES)
+      if (multiple) builder.enableFeature(g.Feature.MULTISELECT_ENABLED)
+      builder
         .setOAuthToken(token)
         .setDeveloperKey(config.apiKey)
         .setAppId(config.appId)
         .setLocale('es')
-        .setTitle('Elegí las fotos (podés marcar varias)')
+        .setTitle(multiple ? 'Elegí las fotos (podés marcar varias)' : 'Elegí una foto')
         .setCallback((r) => {
-          if (r.action === g.Action.PICKED && r.docs?.length) void upload(r.docs, token)
+          if (r.action === g.Action.PICKED && r.docs?.length)
+            void upload(multiple ? r.docs : r.docs.slice(0, 1), token)
         })
         .build()
         .setVisible(true)
@@ -173,8 +193,13 @@ export function DriveImportButton({ config }: { config: DrivePickerConfig }) {
   }
 
   return (
-    <div className="drive-import">
-      <Button buttonStyle="secondary" size="large" onClick={open} disabled={busy}>
+    <div className={onUploaded ? 'drive-import drive-import--field' : 'drive-import'}>
+      <Button
+        buttonStyle="secondary"
+        size={onUploaded ? 'small' : 'large'}
+        onClick={open}
+        disabled={busy || disabled}
+      >
         {busy ? 'Subiendo fotos…' : 'Elegir desde Google Drive'}
       </Button>
       <p className="drive-import__status" role="status" aria-live="polite">

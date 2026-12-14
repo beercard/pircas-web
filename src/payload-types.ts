@@ -199,7 +199,7 @@ export interface Product {
    */
   featuredImage?: (number | null) | Media;
   /**
-   * Elegí o subí varias fotos a la vez (podés arrastrarlas desde tu computadora). Arrastrá para cambiar el orden.
+   * Elegí o subí varias fotos a la vez (podés arrastrarlas desde tu computadora o traerlas de Google Drive). Arrastrá para cambiar el orden.
    */
   gallery?: (number | Media)[] | null;
   /**
@@ -556,7 +556,7 @@ export interface ProductLine {
    */
   applicationImage?: (number | null) | Media;
   /**
-   * Elegí o subí varias fotos a la vez (podés arrastrarlas desde tu computadora). Arrastrá para cambiar el orden.
+   * Elegí o subí varias fotos a la vez (podés arrastrarlas desde tu computadora o traerlas de Google Drive). Arrastrá para cambiar el orden.
    */
   gallery?: (number | Media)[] | null;
   /**
@@ -701,7 +701,7 @@ export interface Project {
    */
   coverImage: number | Media;
   /**
-   * Elegí o subí varias fotos a la vez (podés arrastrarlas desde tu computadora). Arrastrá para cambiar el orden.
+   * Elegí o subí varias fotos a la vez (podés arrastrarlas desde tu computadora o traerlas de Google Drive). Arrastrá para cambiar el orden.
    */
   gallery?: (number | Media)[] | null;
   /**
@@ -1583,7 +1583,7 @@ export interface GalleryBlock {
   title?: string | null;
   intro?: string | null;
   /**
-   * Elegí o subí varias fotos a la vez (podés arrastrarlas desde tu computadora). Arrastrá para cambiar el orden.
+   * Elegí o subí varias fotos a la vez (podés arrastrarlas desde tu computadora o traerlas de Google Drive). Arrastrá para cambiar el orden.
    */
   images?: (number | Media)[] | null;
   /**

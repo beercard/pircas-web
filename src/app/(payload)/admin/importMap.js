@@ -6,6 +6,7 @@ import { InlineToolbarFeatureClient as InlineToolbarFeatureClient_e70f5e05f09f93
 import { FixedToolbarFeatureClient as FixedToolbarFeatureClient_e70f5e05f09f93e00b997edb1ef0c864 } from '@payloadcms/richtext-lexical/client'
 import { HeadingFeatureClient as HeadingFeatureClient_e70f5e05f09f93e00b997edb1ef0c864 } from '@payloadcms/richtext-lexical/client'
 import { ThumbnailCell as ThumbnailCell_4eaa5ab3baa8885583aa5f24c3db421f } from '@/components/admin/ThumbnailCell'
+import { DriveField as DriveField_60dbeabcea4f7656d9655cffd63fb82d } from '@/components/admin/drive/DriveField'
 import { PriceCell as PriceCell_5f4598cde5ccff61871e267c42cb1c7e } from '@/components/admin/PriceCell'
 import { PublishStateCell as PublishStateCell_4fd1c71fd4f524b65750069436adba15 } from '@/components/admin/PublishStateCell'
 import { SlugField as SlugField_2b8867833a34864a02ddf429b0728a40 } from '@payloadcms/next/client'
@@ -39,6 +40,7 @@ export const importMap = {
   "@payloadcms/richtext-lexical/client#FixedToolbarFeatureClient": FixedToolbarFeatureClient_e70f5e05f09f93e00b997edb1ef0c864,
   "@payloadcms/richtext-lexical/client#HeadingFeatureClient": HeadingFeatureClient_e70f5e05f09f93e00b997edb1ef0c864,
   "@/components/admin/ThumbnailCell#ThumbnailCell": ThumbnailCell_4eaa5ab3baa8885583aa5f24c3db421f,
+  "@/components/admin/drive/DriveField#DriveField": DriveField_60dbeabcea4f7656d9655cffd63fb82d,
   "@/components/admin/PriceCell#PriceCell": PriceCell_5f4598cde5ccff61871e267c42cb1c7e,
   "@/components/admin/PublishStateCell#PublishStateCell": PublishStateCell_4fd1c71fd4f524b65750069436adba15,
   "@payloadcms/next/client#SlugField": SlugField_2b8867833a34864a02ddf429b0728a40,
