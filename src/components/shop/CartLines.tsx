@@ -68,7 +68,7 @@ export function CartLines({
                   alt=""
                   fill
                   sizes="96px"
-                  className="object-cover"
+                  className="object-contain object-center"
                 />
               ) : (
                 <ImagePlaceholder />

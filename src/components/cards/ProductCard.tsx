@@ -22,11 +22,12 @@ export function ProductCard({
       href={pathFor('products', product.slug)}
       className="group flex h-full flex-col overflow-hidden border border-ink/10 bg-white transition-[transform,border-color] duration-300 hover:-translate-y-1 hover:border-ink hover:text-ink"
     >
-      <span className="relative block aspect-[4/3] overflow-hidden bg-stone">
+      <span className="relative block aspect-[4/3] overflow-hidden bg-stone [-webkit-touch-callout:none]">
         <CmsImage
           media={product.featuredImage}
           fill
           placeholder
+          fit="contain"
           priority={priority}
           sizes="(min-width: 1280px) 340px, (min-width: 640px) 45vw, 100vw"
         />
@@ -56,11 +57,18 @@ export function ProductCard({
 export function ProductFeatureCard({ product, index }: { product: Product; index: number }) {
   return (
     <article className="flex flex-col bg-stone">
-      <div className="relative aspect-[5/4] overflow-hidden">
+      <Link
+        href={pathFor('products', product.slug)}
+        tabIndex={-1}
+        aria-hidden="true"
+        draggable={false}
+        className="relative block aspect-[5/4] overflow-hidden [-webkit-touch-callout:none]"
+      >
         <CmsImage
           media={product.featuredImage}
           fill
           placeholder
+          fit="contain"
           sizes="(min-width: 840px) 50vw, 100vw"
         />
         <span
@@ -73,7 +81,7 @@ export function ProductFeatureCard({ product, index }: { product: Product; index
             <span className="size-[26px] border-b-2 border-l-2 border-white" />
           )}
         </span>
-      </div>
+      </Link>
       <div className="flex flex-1 flex-col gap-3.5 px-[clamp(1.25rem,3vw,2.375rem)] pt-[30px] pb-9">
         {product.audience && (
           <p className="text-eyebrow tracking-[0.3em] text-muted uppercase">{product.audience}</p>

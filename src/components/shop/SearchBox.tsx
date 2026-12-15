@@ -145,7 +145,13 @@ export function SearchBox({ className }: { className?: string }) {
             >
               <span className="relative size-12 shrink-0 overflow-hidden bg-stone">
                 {r.image ? (
-                  <Image src={r.image} alt="" fill sizes="48px" className="object-cover" />
+                  <Image
+                    src={r.image}
+                    alt=""
+                    fill
+                    sizes="48px"
+                    className="object-contain object-center"
+                  />
                 ) : (
                   <ImagePlaceholder />
                 )}

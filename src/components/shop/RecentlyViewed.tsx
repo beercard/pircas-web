@@ -48,7 +48,13 @@ export function RecentlyViewed({ current }: { current: Item }) {
               >
                 <span className="relative block aspect-[4/3] bg-stone">
                   {i.image ? (
-                    <Image src={i.image} alt="" fill sizes="176px" className="object-cover" />
+                    <Image
+                      src={i.image}
+                      alt=""
+                      fill
+                      sizes="176px"
+                      className="object-contain object-center"
+                    />
                   ) : (
                     <ImagePlaceholder />
                   )}

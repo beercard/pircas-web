@@ -74,8 +74,7 @@ export function ProductGallery({ images, name }: { images: GalleryImage[]; name:
                 loading={i === 0 ? undefined : 'lazy'}
                 sizes="(min-width: 1024px) 50vw, 100vw"
                 unoptimized={img.unoptimized}
-                className="object-cover"
-                style={img.focal ? { objectPosition: img.focal } : undefined}
+                className="object-contain object-center"
               />
             </li>
           ))}
@@ -117,7 +116,7 @@ export function ProductGallery({ images, name }: { images: GalleryImage[]; name:
                   fill
                   sizes="80px"
                   unoptimized={img.unoptimized}
-                  className="object-cover"
+                  className="object-contain object-center"
                 />
               </button>
             </li>

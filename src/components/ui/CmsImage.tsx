@@ -21,6 +21,11 @@ type CmsImageProps = {
    * dibuja un fondo neutro con el isotipo en vez de nada. Solo con `fill` (tarjetas).
    */
   placeholder?: boolean
+  /**
+   * `contain`: la foto entera y centrada, sin recortes (fotos de producto con cualquier
+   * proporción). Por defecto `cover`: llena el recuadro respetando el punto focal.
+   */
+  fit?: 'cover' | 'contain'
   /** Orden de preferencia de los tamaños generados (por defecto, sin recorte y de mayor a menor). */
   variants?: readonly MediaVariantName[]
 }
@@ -41,6 +46,7 @@ export function CmsImage({
   priority,
   alt,
   placeholder,
+  fit = 'cover',
   variants = LARGE_VARIANTS,
 }: CmsImageProps) {
   const variant = hasMediaImage(media) ? mediaVariant(media, variants) : null
@@ -49,7 +55,7 @@ export function CmsImage({
   }
 
   const objectPosition =
-    typeof media.focalX === 'number' && typeof media.focalY === 'number'
+    fit === 'cover' && typeof media.focalX === 'number' && typeof media.focalY === 'number'
       ? `${media.focalX}% ${media.focalY}%`
       : undefined
   const isSvg = media.mimeType === 'image/svg+xml'
@@ -64,7 +70,10 @@ export function CmsImage({
         sizes={sizes}
         preload={priority}
         unoptimized={isSvg}
-        className={cn('object-cover', className)}
+        className={cn(
+          fit === 'contain' ? 'object-contain object-center' : 'object-cover',
+          className,
+        )}
         style={style}
       />
     )

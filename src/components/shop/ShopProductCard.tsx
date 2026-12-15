@@ -27,21 +27,29 @@ export function ShopProductCard({
       : null
   return (
     <article className="group relative flex h-full flex-col border border-ink/10 bg-white transition-[border-color,box-shadow] duration-300 hover:border-ink/40 hover:shadow-float">
-      <div className="relative aspect-[3/2] overflow-hidden bg-stone sm:aspect-[4/3]">
+      {/* La foto es un enlace propio a la ficha (en cualquier pantalla), aparte del título. */}
+      <Link
+        href={href}
+        tabIndex={-1}
+        aria-hidden="true"
+        draggable={false}
+        className="relative z-[1] block aspect-[3/2] overflow-hidden bg-stone [-webkit-touch-callout:none] sm:aspect-[4/3]"
+      >
         {product.image ? (
           <Image
             src={product.image.url}
             alt=""
             fill
             priority={priority}
+            draggable={false}
             sizes="(min-width: 1280px) 300px, (min-width: 768px) 30vw, 50vw"
-            className="object-cover transition-transform duration-500 group-hover:scale-[1.03]"
+            className="object-contain object-center transition-transform duration-500 group-hover:scale-[1.03]"
           />
         ) : (
           <ImagePlaceholder />
         )}
         <ProductBadges product={product} />
-      </div>
+      </Link>
       <div className="flex flex-1 flex-col gap-2 px-2.5 pt-3 pb-2.5 sm:gap-2.5 sm:p-4">
         <h3 className="line-clamp-3 text-xs leading-[1.4] font-medium break-words sm:text-base sm:leading-snug">
           {/* Toda la tarjeta lleva a la ficha (el botón queda por encima). */}
