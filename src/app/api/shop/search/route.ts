@@ -18,7 +18,7 @@ export async function GET(req: NextRequest) {
 
   const [config, docs] = await Promise.all([
     getShopConfig(),
-    getProducts({ shop: true, limit: 300 }),
+    getProducts({ shop: true, limit: 2000 }),
   ])
   const results = config.enabled
     ? docs

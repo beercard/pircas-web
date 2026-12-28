@@ -55,15 +55,27 @@ export default async function ProductPage({ params }: Props) {
         .filter((id): id is number => typeof id === 'number' && id !== product.id),
     ),
   ]
-  const [site, shopConfig, sameCategory, picked] = await Promise.all([
+  const [site, shopConfig, inShop] = await Promise.all([
     getSiteSettings(),
     getShopConfig(),
-    getProducts({
-      categoryId: isPopulated(product.category) ? product.category.id : undefined,
-      excludeId: product.id,
-      limit: 24,
-    }),
-    pickedIds.length ? getProducts({ ids: pickedIds, limit: pickedIds.length }) : [],
+    // La misma lectura que ya usa el menú: no suma una consulta por cada ficha.
+    getProducts({ shop: true, limit: 2000 }),
+  ])
+  const categoryId = isPopulated(product.category) ? product.category.id : undefined
+  const shopSiblings = inShop.filter(
+    (p) =>
+      p.id !== product.id &&
+      (!categoryId || (isPopulated(p.category) ? p.category.id : p.category) === categoryId),
+  )
+  const shopPicked = inShop.filter((p) => pickedIds.includes(p.id))
+  // Solo si faltan (tienda cerrada o productos que no se venden online) se consulta la base.
+  const [sameCategory, picked] = await Promise.all([
+    shopConfig.enabled && shopSiblings.length
+      ? shopSiblings.slice(0, 24)
+      : getProducts({ categoryId, excludeId: product.id, limit: 24 }),
+    shopPicked.length === pickedIds.length
+      ? shopPicked
+      : getProducts({ ids: pickedIds, limit: pickedIds.length }),
   ])
   const category = isPopulated(product.category) ? product.category : null
   const parentCategory = category && isPopulated(category.parent) ? category.parent : null

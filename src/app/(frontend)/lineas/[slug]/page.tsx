@@ -45,14 +45,16 @@ export default async function ProductLinePage({ params }: Props) {
   const line = await getProductLineBySlug((await params).slug)
   if (!line) notFound()
   const datasheet = fileUrl(line.datasheetFile)
-  const [site, allLines, shop, lineProducts] = await Promise.all([
+  const [site, allLines, shop, shopProducts] = await Promise.all([
     getSiteSettings(),
     getProductLines(),
     getShopConfig(),
-    getProducts({ lineId: line.id, limit: 300 }),
+    getProducts({ shop: true, limit: 2000 }),
   ])
   // Productos de la línea que se pueden presupuestar en la tienda.
-  const inShop = shop.enabled ? lineProducts.filter((p) => toShopProduct(p, shop)).length : 0
+  const inShop = shop.enabled
+    ? shopProducts.filter((p) => toShopProduct(p, shop)?.lineSlug === line.slug).length
+    : 0
   const shopHref = `${ROUTES.shop}?linea=${encodeURIComponent(line.slug ?? '')}`
   const others = allLines.filter((l) => l.id !== line.id)
   const wa = whatsappUrl(getWhatsAppConfig(site), productWhatsAppMessage(`la línea ${line.name}`))

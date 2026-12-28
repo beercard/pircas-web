@@ -126,7 +126,7 @@ Páginas protegidas (no se pueden borrar ni cambiar su dirección): **nosotros, 
 ## Gestionado por código (developers)
 
 - **SEO**: los campos `meta` (título, descripción, imagen, canonical, noindex) de productos, líneas, categorías, trabajos, páginas y home siguen en la base pero están ocultos en el panel; si están vacíos, el sitio genera título y descripción desde el contenido. `SEO general` (global `seo-defaults`) y el SEO de los listados también están ocultos. Se editan con scripts/seed (API local de Payload).
-- **Redirecciones** (colección `redirects`): ocultas en el panel; se crean por script. El proxy las aplica (301/302) en hasta 1 minuto.
+- **Redirecciones** (colección `redirects`): ocultas en el panel; se crean por script. El proxy las aplica (301/302) en hasta 5 minutos.
 - **Menú y pie de página** (globals `header` y `footer`): ocultos en el panel; su contenido está en `src/seed/content.ts` / `src/seed/audiences.ts`.
 - **Entrar al panel en desarrollo sin contraseña**: definir `PAYLOAD_DEV_AUTOLOGIN_EMAIL` con el email de un usuario local (nunca se activa en producción).
 

@@ -10,12 +10,22 @@ import {
 /**
  * Proxy (middleware) de Next: aplica las redirecciones 301/302 cargadas en el CMS.
  *
- * El mapa se lee de la API de Payload y se guarda en memoria 60 s (los cambios en el
- * panel se ven en hasta 1 minuto). Si la API no responde, el sitio sigue funcionando
+ * El mapa se lee de la API de Payload y se guarda en memoria 5 min (los cambios en el
+ * panel se ven en hasta 5 minutos). Si la API no responde, el sitio sigue funcionando
  * sin redirecciones: nunca bloquea una visita.
  */
 
-const TTL_MS = 60_000
+const TTL_MS = 5 * 60_000
+
+/** De cada redirección, solo lo que usa buildRedirectMap: del destino alcanza con el slug. */
+const REDIRECTS_QUERY = [
+  'limit=1000&depth=1&pagination=false',
+  'select[from]=true&select[to]=true&select[type]=true',
+  ...['pages', 'products', 'product-lines', 'product-categories', 'projects'].map(
+    (c) => `populate[${c}][slug]=true`,
+  ),
+].join('&')
+
 let cached: { at: number; map: Map<string, RedirectTarget> } | null = null
 let inflight: Promise<Map<string, RedirectTarget>> | null = null
 
@@ -30,13 +40,10 @@ async function loadRedirects(req: NextRequest): Promise<Map<string, RedirectTarg
   if (!inflight) {
     inflight = (async () => {
       try {
-        const res = await fetch(
-          `${apiBase(req)}/api/redirects?limit=1000&depth=1&pagination=false`,
-          {
-            signal: AbortSignal.timeout(2000),
-            headers: { accept: 'application/json' },
-          },
-        )
+        const res = await fetch(`${apiBase(req)}/api/redirects?${REDIRECTS_QUERY}`, {
+          signal: AbortSignal.timeout(2000),
+          headers: { accept: 'application/json' },
+        })
         if (!res.ok) throw new Error(`status ${res.status}`)
         const data = (await res.json()) as { docs?: RedirectDoc[] }
         const map = buildRedirectMap(data.docs ?? [])

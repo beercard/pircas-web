@@ -17,7 +17,7 @@ export type MercadoPagoCredentials = {
   source: 'panel' | 'env'
 }
 
-// Se relee cada 30 s (y al instante en esta instancia cuando se guardan cambios).
+// Se relee cada 5 min; sin credenciales (o si falló la base), cada 30 s (y al instante en esta instancia cuando se guardan cambios).
 let cached: { at: number; value: MercadoPagoCredentials | null } | null = null
 
 export const clearMercadoPagoCache = () => {
@@ -26,7 +26,7 @@ export const clearMercadoPagoCache = () => {
 
 /** Lee las credenciales guardadas (descifradas). Solo del lado del servidor. */
 export async function getMercadoPagoCredentials(): Promise<MercadoPagoCredentials | null> {
-  if (cached && Date.now() - cached.at < 30_000) return cached.value
+  if (cached && Date.now() - cached.at < (cached.value ? 5 * 60_000 : 30_000)) return cached.value
   let value: MercadoPagoCredentials | null = null
   try {
     // Import diferido: la configuración de Payload importa este archivo (evita el ciclo).

@@ -21,6 +21,11 @@ export async function PricesView({ initPageResult, params, searchParams }: Admin
       sort: 'order',
       depth: 1,
       limit: 500,
+      select: {
+        name: true,
+        category: true,
+        shop: { price: true, salePrice: true, variants: true },
+      },
       overrideAccess: false,
       user,
     }),

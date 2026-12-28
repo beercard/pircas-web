@@ -2246,7 +2246,7 @@ export interface User {
   collection: 'users';
 }
 /**
- * Redirigí URLs viejas o cambiadas a su nueva dirección para no perder visitas ni posicionamiento. Los cambios se aplican en hasta 1 minuto.
+ * Redirigí URLs viejas o cambiadas a su nueva dirección para no perder visitas ni posicionamiento. Los cambios se aplican en hasta 5 minutos.
  *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "redirects".
