@@ -50,11 +50,13 @@ const PRODUCT_LIST_SELECT = {
 } satisfies ProductsSelect
 
 /** De la foto y la línea, solo lo que muestran las tarjetas. */
-const PRODUCT_LIST_POPULATE = {
+export const PRODUCT_LIST_POPULATE = {
   media: {
     alt: true,
     filename: true,
     prefix: true,
+    // Subcarpeta del archivo en Blob: sin este dato la dirección de la foto sale incompleta (404).
+    _objectKey: true,
     url: true,
     mimeType: true,
     filesize: true,
