@@ -67,10 +67,10 @@ describe('selección de tamaños de foto', () => {
     expect(mediaVariant(photo({ sizes: {}, filesize: 0 }))).toBeNull()
   })
 
-  it('tarjetas de tienda: recorte 4:3 y, si falta (foto chica), otro tamaño', () => {
-    expect(mediaVariant(photo(), CARD_VARIANTS)?.name).toBe('card')
-    const small = photo({ sizes: { ...photo().sizes, card: { url: null } } })
-    expect(mediaVariant(small, CARD_VARIANTS)?.name).toBe('mobile')
+  it('tarjetas de tienda: la foto entera, y el recorte 4:3 solo si no hay otra', () => {
+    expect(mediaVariant(photo(), CARD_VARIANTS)?.name).toBe('mobile')
+    const onlyCard = photo({ url: null, sizes: { card: photo().sizes!.card } })
+    expect(mediaVariant(onlyCard, CARD_VARIANTS)?.name).toBe('card')
   })
 
   it('compartir: og y si falta, la más grande', () => {

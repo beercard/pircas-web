@@ -25,7 +25,7 @@ export type QueryContext = { payload: Payload; draft: boolean }
  * - Los hooks `afterChange` del CMS invalidan las etiquetas → el sitio se actualiza sin redeploy.
  */
 /** Vencimiento máximo del caché de datos fuera de Vercel (segundos). */
-const CACHE_FALLBACK_SECONDS = Number(process.env.CACHE_REVALIDATE_SECONDS) || 60
+const CACHE_FALLBACK_SECONDS = Number(process.env.CACHE_REVALIDATE_SECONDS) || 300
 
 export async function cachedQuery<T>(
   key: string[],
@@ -44,7 +44,8 @@ export async function cachedQuery<T>(
     {
       tags: [...tags, CACHE_TAGS.all],
       // Fuera de Vercel (Hostinger) el servidor puede correr en varios procesos y el aviso de
-      // "cambió algo" del panel llega a uno solo: los demás se ponen al día en 1 minuto.
+      // "cambió algo" del panel llega a uno solo: los demás se ponen al día en unos minutos.
+      // No bajarlo mucho: cada vencimiento vuelve a leer el catálogo y gasta transferencia de la base.
       revalidate: process.env.VERCEL ? false : CACHE_FALLBACK_SECONDS,
     },
   )()

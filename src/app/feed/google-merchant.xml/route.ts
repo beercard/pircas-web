@@ -19,7 +19,7 @@ export const dynamic = 'force-dynamic'
 
 export async function GET(): Promise<Response> {
   const [products, categories, config, site] = await Promise.all([
-    getProducts({ shop: true, limit: 2000 }),
+    getProducts({ shop: true, limit: 2000, full: true }),
     getProductCategories(),
     getShopConfig(),
     getSiteSettings(),

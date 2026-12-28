@@ -1,7 +1,7 @@
-import type { Where } from 'payload'
+import type { PopulateType, Where } from 'payload'
 import { cache } from 'react'
 
-import type { Product, ProductCategory, ProductLine } from '@/payload-types'
+import type { Product, ProductCategory, ProductLine, ProductsSelect } from '@/payload-types'
 import { collectionTag } from '@/lib/cache-tags'
 
 import { cachedQuery, readOptions } from './client'
@@ -11,6 +11,61 @@ const PRODUCT_TAGS = [
   collectionTag('product-lines'),
   collectionTag('product-categories'),
 ]
+
+/**
+ * Campos que usan los listados (menú, tienda, buscador, tarjetas, sugerencias). El menú lee el
+ * catálogo entero: sin las descripciones largas, galerías ni fichas, cada lectura trae mucho
+ * menos de la base (que cobra o corta por datos transferidos). La ficha usa getProductBySlug.
+ */
+const PRODUCT_LIST_SELECT = {
+  name: true,
+  slug: true,
+  shortDescription: true,
+  featuredImage: true,
+  category: true,
+  line: true,
+  audience: true,
+  benefits: true,
+  shop: {
+    enabled: true,
+    price: true,
+    salePrice: true,
+    sku: true,
+    measure: true,
+    colors: true,
+    variants: true,
+    optionLabel: true,
+    // Subcampos explícitos: con `choices: true` Payload devuelve las opciones sin sus valores.
+    choices: { label: true, values: true },
+    accessories: true,
+    transferDiscount: true,
+    installments: true,
+    availability: true,
+    deliveryTime: true,
+  },
+  featured: true,
+  order: true,
+  updatedAt: true,
+  createdAt: true,
+} satisfies ProductsSelect
+
+/** De la foto y la línea, solo lo que muestran las tarjetas. */
+const PRODUCT_LIST_POPULATE = {
+  media: {
+    alt: true,
+    filename: true,
+    prefix: true,
+    url: true,
+    mimeType: true,
+    filesize: true,
+    width: true,
+    height: true,
+    focalX: true,
+    focalY: true,
+    sizes: { card: true, mobile: true, tablet: true, desktop: true },
+  },
+  'product-lines': { name: true, slug: true },
+} satisfies PopulateType
 
 export const getProductLines = cache(async (ids?: number[]): Promise<ProductLine[]> =>
   cachedQuery(
@@ -84,6 +139,8 @@ export type ProductFilters = {
   ids?: number[]
   excludeId?: number
   limit?: number
+  /** Con todos los campos (descripción, galería…): pesa mucho más, solo para el feed de Google. */
+  full?: boolean
 }
 
 export const getProducts = cache(async (filters: ProductFilters = {}): Promise<Product[]> =>
@@ -109,6 +166,7 @@ export const getProducts = cache(async (filters: ProductFilters = {}): Promise<P
       sort: 'order',
       depth: 1,
       limit: filters.limit ?? 100,
+      ...(filters.full ? {} : { select: PRODUCT_LIST_SELECT, populate: PRODUCT_LIST_POPULATE }),
       ...readOptions(draft),
     })
     return docs

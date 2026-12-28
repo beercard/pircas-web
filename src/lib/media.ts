@@ -39,13 +39,16 @@ export const LARGE_VARIANTS: readonly MediaVariantName[] = [
   'thumbnail',
 ]
 
-/** Miniaturas de tienda (tarjetas 4:3, carrito, buscador): el recorte 4:3 pesa menos. */
+/**
+ * Miniaturas de tienda (tarjetas, carrito, buscador): la foto entera. `card` y `thumbnail` ya
+ * vienen recortados a 4:3 desde la subida, así que quedan para el final.
+ */
 export const CARD_VARIANTS: readonly MediaVariantName[] = [
-  'card',
   'mobile',
   'tablet',
   'desktop',
   'original',
+  'card',
   'thumbnail',
 ]
 

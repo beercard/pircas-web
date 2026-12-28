@@ -39,7 +39,9 @@ if (fs.existsSync('.next/PREBUILT') && fs.existsSync('.next/BUILD_ID')) {
   console.log('> La compilación ya viene hecha (.next/PREBUILT): no se vuelve a compilar.')
   relinkExternals()
 } else {
-  run('next', ['build'], '--max-old-space-size=3072')
+  // --webpack (build:hostinger): compila dentro de Hostinger, donde Turbopack se cuelga.
+  const webpack = process.argv.includes('--webpack') ? ['--webpack'] : []
+  run('next', ['build', ...webpack], '--max-old-space-size=3072')
 }
 
 /**
